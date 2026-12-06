@@ -37,7 +37,7 @@ All three services run as a Docker Swarm stack. For local development, run them 
 
 ### Frontend (`frontend`)
 - Build: `node:20-alpine` → production build with Vite
-- Serve: `nginx:alpine` on port 3500
+- Serve: `nginx:1.31-alpine` on port 3500
 - nginx proxies `/api/` requests to the backend
 - The picker requires 3 to 7 people, matching the backend check on `POST /api/rotations`
 
