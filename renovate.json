@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "schedule:weekly", "group:allNonMajor"],
+  "assignees": ["julian-heidt"],
   "packageRules": [
     {
       "description": "A mongo major bump needs a data migration plan",
