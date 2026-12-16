@@ -1,10 +1,13 @@
 """Pydantic response models for the API."""
 
 from typing import Annotated
+
 from pydantic import BaseModel, Field, StringConstraints
 
 # Valid slug: lowercase alphanumeric + hyphens, 1–80 chars
-SlugStr = Annotated[str, StringConstraints(pattern=r'^[a-z0-9\-]+$', min_length=1, max_length=80)]
+SlugStr = Annotated[
+    str, StringConstraints(pattern=r"^[a-z0-9\-]+$", min_length=1, max_length=80)
+]
 
 
 class PersonSummary(BaseModel):
@@ -37,8 +40,10 @@ class HealthResponse(BaseModel):
 
 # --- Leaderboard models ---
 
+
 class PersonSnapshot(BaseModel):
     """Minimal person data stored in a rotation for leaderboard display."""
+
     name: str
     slug: str
     photo_url: str | None = None
@@ -46,17 +51,22 @@ class PersonSnapshot(BaseModel):
 
 class RotationCreate(BaseModel):
     """Input: save a rotation to the leaderboard."""
+
     slugs: list[SlugStr] = Field(..., min_length=3, max_length=7)
 
 
 class VoteRequest(BaseModel):
     """Input: vote on a rotation."""
+
     vote: int = Field(..., description="1 for upvote, -1 for downvote")
-    voter_token: str = Field(..., min_length=36, max_length=100, pattern=r'^[0-9a-f\-]+$')
+    voter_token: str = Field(
+        ..., min_length=36, max_length=100, pattern=r"^[0-9a-f\-]+$"
+    )
 
 
 class RotationSummary(BaseModel):
     """Leaderboard row."""
+
     table_hash: str
     people: list[PersonSnapshot]
     seat_count: int
@@ -67,11 +77,13 @@ class RotationSummary(BaseModel):
 
 class RotationDetail(RotationSummary):
     """Single rotation detail with user vote status."""
+
     user_vote: int | None = None  # 1, -1, or None
 
 
 class LeaderboardResponse(BaseModel):
     """Paginated leaderboard."""
+
     items: list[RotationSummary]
     total: int
     page: int

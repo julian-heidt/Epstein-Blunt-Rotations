@@ -5,6 +5,7 @@ jmail enriches with email counts.
 """
 
 import re
+
 from thefuzz import fuzz
 
 # Hardcoded aliases for known mismatches between the two sources
@@ -38,9 +39,9 @@ def _slugify(name: str) -> str:
     slug = slug.replace("ø", "o").replace("æ", "ae").replace("å", "a")
     slug = slug.replace("č", "c").replace("á", "a").replace("é", "e")
     slug = slug.replace("í", "i").replace("ó", "o").replace("ú", "u")
-    slug = re.sub(r'[^a-z0-9\s-]', '', slug)
-    slug = re.sub(r'[\s]+', '-', slug)
-    slug = re.sub(r'-+', '-', slug).strip('-')
+    slug = re.sub(r"[^a-z0-9\s-]", "", slug)
+    slug = re.sub(r"[\s]+", "-", slug)
+    slug = re.sub(r"-+", "-", slug).strip("-")
     return slug
 
 
@@ -48,9 +49,9 @@ def _normalize(name: str) -> str:
     """Normalize a name for comparison."""
     n = name.lower().strip()
     # Remove common prefixes/suffixes
-    n = re.sub(r'\b(jr\.?|sr\.?|iii?|iv)\b', '', n)
-    n = re.sub(r'[^a-z\s]', '', n)
-    n = re.sub(r'\s+', ' ', n).strip()
+    n = re.sub(r"\b(jr\.?|sr\.?|iii?|iv)\b", "", n)
+    n = re.sub(r"[^a-z\s]", "", n)
+    n = re.sub(r"\s+", " ", n).strip()
     return n
 
 
@@ -131,14 +132,16 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
 
         merged.append(doc)
 
-    print(f"[merge] Matched {matched_count}/{len(wiki_people)} Wikipedia people to jmail contacts")
+    print(
+        f"[merge] Matched {matched_count}/{len(wiki_people)} Wikipedia people to jmail contacts"
+    )
     return merged
 
 
 if __name__ == "__main__":
     # Quick test
+    from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
     from scraper.wikipedia import scrape_wikipedia
-    from scraper.jmail import scrape_jmail, JMAIL_FALLBACK
 
     wiki = scrape_wikipedia()
     jmail = scrape_jmail()
@@ -146,4 +149,6 @@ if __name__ == "__main__":
         jmail = JMAIL_FALLBACK
     result = merge_data(wiki, jmail)
     for p in result[:10]:
-        print(f"  {p['name']}: emails={p['email_count']}, photo={'yes' if p['has_photo'] else 'no'}")
+        print(
+            f"  {p['name']}: emails={p['email_count']}, photo={'yes' if p['has_photo'] else 'no'}"
+        )

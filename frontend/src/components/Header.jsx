@@ -1,26 +1,24 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from "react";
 
-const EMOJIS = ['🪑', '🍽️', '💀', '✈️', '🏝️']
+const EMOJIS = ["🪑", "🍽️", "💀", "✈️", "🏝️"];
 
 export default function Header({ tagline }) {
-  const [emoji, setEmoji] = useState('🪑')
+  const [emoji, setEmoji] = useState("🪑");
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setEmoji(EMOJIS[Math.floor(Math.random() * EMOJIS.length)])
-    }, 3000)
-    return () => clearInterval(interval)
-  }, [])
+      setEmoji(EMOJIS[Math.floor(Math.random() * EMOJIS.length)]);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <header className="header">
       <div className="header-emoji">{emoji}</div>
-      <h1 className="header-title">
-        Evil Blunts
-      </h1>
+      <h1 className="header-title">Evil Blunts</h1>
       <p className="header-tagline" key={tagline}>
         {tagline}
       </p>
     </header>
-  )
+  );
 }

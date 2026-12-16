@@ -5,14 +5,14 @@ Run as: python -m scraper.run
 
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import quote_plus
 
 from pymongo import MongoClient
 
-from scraper.wikipedia import scrape_wikipedia
-from scraper.jmail import scrape_jmail, JMAIL_FALLBACK
+from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
 from scraper.merge import merge_data
+from scraper.wikipedia import scrape_wikipedia
 
 
 def _build_mongo_uri() -> str:
@@ -57,8 +57,9 @@ def seed_database():
     print("\n--- Step 1: Scraping Wikipedia ---", flush=True)
     try:
         wiki_people = scrape_wikipedia()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - any scrape failure falls back to other data
         import traceback
+
         print(f"[ERROR] Wikipedia scraping failed: {e}", flush=True)
         traceback.print_exc()
         wiki_people = []
@@ -72,7 +73,7 @@ def seed_database():
     print("\n--- Step 2: Scraping jmail.world ---")
     try:
         jmail_contacts = scrape_jmail()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - any scrape failure falls back to other data
         print(f"[WARN] jmail scraping failed: {e}")
         jmail_contacts = []
 
@@ -86,7 +87,7 @@ def seed_database():
     print(f"Merged dataset: {len(merged)} people")
 
     # Add timestamp
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for doc in merged:
         doc["created_at"] = now
 
@@ -103,7 +104,7 @@ def seed_database():
     with_photos = collection.count_documents({"has_photo": True})
     with_emails = collection.count_documents({"email_count": {"$ne": None}})
 
-    print(f"\nSeed complete!")
+    print("\nSeed complete!")
     print(f"  Total people:     {final_count}")
     print(f"  With photos:      {with_photos}")
     print(f"  With email count: {with_emails}")

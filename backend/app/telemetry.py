@@ -7,23 +7,23 @@ import socket
 os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "http")
 os.environ.setdefault("OTEL_PYTHON_LOG_CORRELATION", "true")
 
-from opentelemetry import metrics, trace  # noqa: E402
-from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter  # noqa: E402
-from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter  # noqa: E402
-from opentelemetry.instrumentation.logging import LoggingInstrumentor  # noqa: E402
-from opentelemetry.instrumentation.pymongo import PymongoInstrumentor  # noqa: E402
-from opentelemetry.sdk.metrics import MeterProvider  # noqa: E402
-from opentelemetry.sdk.metrics.export import (  # noqa: E402
+from opentelemetry import metrics, trace
+from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.logging import LoggingInstrumentor
+from opentelemetry.instrumentation.pymongo import PymongoInstrumentor
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import (
     ConsoleMetricExporter,
     PeriodicExportingMetricReader,
 )
-from opentelemetry.sdk.resources import Resource  # noqa: E402
-from opentelemetry.sdk.trace import TracerProvider  # noqa: E402
-from opentelemetry.sdk.trace.export import (  # noqa: E402
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import (
     BatchSpanProcessor,
     ConsoleSpanExporter,
 )
-from pythonjsonlogger.json import JsonFormatter  # noqa: E402
+from pythonjsonlogger.json import JsonFormatter
 
 LOG_FORMAT = (
     "%(asctime)s %(levelname)s %(name)s %(message)s "
@@ -43,7 +43,9 @@ def _configure_logging() -> None:
         lg = logging.getLogger(name)
         lg.handlers = [handler]
         lg.propagate = False
-    LoggingInstrumentor().instrument(set_logging_format=False, inject_trace_context=True)
+    LoggingInstrumentor().instrument(
+        set_logging_format=False, inject_trace_context=True
+    )
 
 
 def setup_telemetry() -> None:
@@ -72,7 +74,9 @@ def setup_telemetry() -> None:
     trace.set_tracer_provider(tracer_provider)
 
     reader = PeriodicExportingMetricReader(metric_exporter)
-    metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=[reader]))
+    metrics.set_meter_provider(
+        MeterProvider(resource=resource, metric_readers=[reader])
+    )
 
     _configure_logging()
     PymongoInstrumentor().instrument()
