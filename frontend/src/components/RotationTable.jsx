@@ -1,5 +1,5 @@
-import Seat from './Seat'
-import EpsteinSeat from './EpsteinSeat'
+import Seat from "./Seat";
+import EpsteinSeat from "./EpsteinSeat";
 
 /**
  * Circular table with evenly-spaced seats.
@@ -7,31 +7,31 @@ import EpsteinSeat from './EpsteinSeat'
  * Seats are positioned using trig on a circle.
  */
 export default function RotationTable({ people, onSeatClick }) {
-  const totalSeats = people.length + 1 // +1 for Epstein
-  const angleStep = 360 / totalSeats
+  const totalSeats = people.length + 1; // +1 for Epstein
+  const angleStep = 360 / totalSeats;
 
   // Table dimensions (responsive via CSS)
-  const cx = 50 // center x (%)
-  const cy = 50 // center y (%)
-  const radius = 38 // seat orbit radius (%)
+  const cx = 50; // center x (%)
+  const cy = 50; // center y (%)
+  const radius = 38; // seat orbit radius (%)
 
-  const seats = []
+  const seats = [];
 
   // Epstein is always seat 0, at 270° (top in standard math coords)
-  const epsteinAngle = 270
-  const epsteinRad = (epsteinAngle * Math.PI) / 180
+  const epsteinAngle = 270;
+  const epsteinRad = (epsteinAngle * Math.PI) / 180;
   seats.push({
-    key: 'epstein',
+    key: "epstein",
     isEpstein: true,
     angle: epsteinAngle,
     x: cx + radius * Math.cos(epsteinRad),
     y: cy + radius * Math.sin(epsteinRad),
-  })
+  });
 
   // Place guests clockwise starting from Epstein
   people.forEach((person, i) => {
-    const angle = epsteinAngle + (i + 1) * angleStep
-    const rad = (angle * Math.PI) / 180
+    const angle = epsteinAngle + (i + 1) * angleStep;
+    const rad = (angle * Math.PI) / 180;
     seats.push({
       key: person.slug || person.name,
       isEpstein: false,
@@ -39,11 +39,11 @@ export default function RotationTable({ people, onSeatClick }) {
       angle: angle % 360,
       x: cx + radius * Math.cos(rad),
       y: cy + radius * Math.sin(rad),
-    })
-  })
+    });
+  });
 
   // All names render below the avatar
-  const getLabelPos = () => 'below'
+  const getLabelPos = () => "below";
 
   return (
     <div className="rotation-table-wrapper">
@@ -71,9 +71,9 @@ export default function RotationTable({ people, onSeatClick }) {
                 top: `${seat.y}%`,
               }}
             />
-          )
+          ),
         )}
       </div>
     </div>
-  )
+  );
 }

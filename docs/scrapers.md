@@ -84,7 +84,7 @@ content = max(candidates, key=lambda d: len(d.encode_contents()))
 
 **Problem**: Wikipedia migrated from `<h2><span class="mw-headline">Text</span></h2>` to `<div class="mw-heading mw-heading2"><h2>Text</h2></div>`. This changes both text extraction and sibling traversal.
 
-**Solution**: 
+**Solution**:
 - `_get_heading_text()` tries `span.mw-headline` first, falls back to direct text extraction
 - `_get_container()` checks if the heading is wrapped in a `div.mw-heading` and traverses siblings from the wrapper instead
 - `_is_heading_boundary()` recognizes both raw headings and wrapper divs

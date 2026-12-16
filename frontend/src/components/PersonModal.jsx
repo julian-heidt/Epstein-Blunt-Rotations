@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect } from "react";
 
 /**
  * Modal overlay showing person details on seat click.
@@ -6,29 +6,33 @@ import { useEffect } from 'react'
 export default function PersonModal({ person, onClose }) {
   // Close on Escape key
   useEffect(() => {
-    const handler = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
+    const handler = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
 
   // Prevent body scroll while modal is open
   useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = '' }
-  }, [])
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
 
   const emailBadge = person.email_count
     ? person.email_count >= 100
-      ? '🔥 100+ emails'
+      ? "🔥 100+ emails"
       : person.email_count >= 20
         ? `📧 ${person.email_count} emails`
-        : `📧 ${person.email_count} email${person.email_count === 1 ? '' : 's'}`
-    : null
+        : `📧 ${person.email_count} email${person.email_count === 1 ? "" : "s"}`
+    : null;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={e => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>✕</button>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <button className="modal-close" onClick={onClose}>
+          ✕
+        </button>
 
         <div className="modal-header">
           {person.photo_url ? (
@@ -39,14 +43,21 @@ export default function PersonModal({ person, onClose }) {
             />
           ) : (
             <div className="modal-photo modal-photo--placeholder">
-              {person.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+              {person.name
+                .split(" ")
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
             </div>
           )}
           <div className="modal-meta">
             <h2 className="modal-name">{person.name}</h2>
             {emailBadge && <span className="modal-badge">{emailBadge}</span>}
             {person.section_letter && (
-              <span className="modal-section">Section: {person.section_letter}</span>
+              <span className="modal-section">
+                Section: {person.section_letter}
+              </span>
             )}
           </div>
         </div>
@@ -55,11 +66,12 @@ export default function PersonModal({ person, onClose }) {
           {person.description && (
             <p className="modal-description">{person.description}</p>
           )}
-          {person.jmail_description && person.jmail_description !== person.description && (
-            <p className="modal-jmail-desc">
-              <em>jmail:</em> {person.jmail_description}
-            </p>
-          )}
+          {person.jmail_description &&
+            person.jmail_description !== person.description && (
+              <p className="modal-jmail-desc">
+                <em>jmail:</em> {person.jmail_description}
+              </p>
+            )}
         </div>
 
         <div className="modal-links">
@@ -86,5 +98,5 @@ export default function PersonModal({ person, onClose }) {
         </div>
       </div>
     </div>
-  )
+  );
 }

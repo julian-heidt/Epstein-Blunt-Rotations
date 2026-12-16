@@ -9,5 +9,5 @@ export default function EpsteinSeat({ style }) {
       </div>
       <span className="seat-name seat-name--epstein">EPSTEIN</span>
     </div>
-  )
+  );
 }

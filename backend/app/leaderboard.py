@@ -1,19 +1,20 @@
 """Leaderboard API routes — save rotations, vote, browse."""
 
 import hashlib
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pymongo.errors import DuplicateKeyError
+
 from app.database import get_db
 from app.limiter import limiter
 from app.models import (
-    RotationCreate,
-    RotationSummary,
-    RotationDetail,
-    VoteRequest,
     LeaderboardResponse,
+    RotationCreate,
+    RotationDetail,
+    RotationSummary,
+    VoteRequest,
 )
 
 router = APIRouter(prefix="/api")
@@ -40,7 +41,9 @@ def _make_table_hash(slugs: list[str]) -> str:
 async def save_rotation(request: Request, body: RotationCreate):
     """Save a rotation. If the same combination exists, return it."""
     if len(set(body.slugs)) != len(body.slugs):
-        raise HTTPException(status_code=400, detail="Each person can only be seated once")
+        raise HTTPException(
+            status_code=400, detail="Each person can only be seated once"
+        )
 
     db = get_db()
     table_hash = _make_table_hash(body.slugs)
@@ -69,7 +72,7 @@ async def save_rotation(request: Request, body: RotationCreate):
         "upvotes": 0,
         "downvotes": 0,
         "score": 0,
-        "created_at": datetime.now(timezone.utc),
+        "created_at": datetime.now(UTC),
     }
 
     try:
@@ -108,15 +111,17 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
         raise HTTPException(status_code=404, detail="Rotation not found")
 
     # Check for existing vote (not yet expired)
-    existing_vote = await db.votes.find_one({
-        "table_hash": table_hash,
-        "voter_token": body.voter_token,
-    })
+    existing_vote = await db.votes.find_one(
+        {
+            "table_hash": table_hash,
+            "voter_token": body.voter_token,
+        }
+    )
 
     if existing_vote:
         raise HTTPException(
             status_code=409,
-            detail="You already voted on this table today. Come back tomorrow."
+            detail="You already voted on this table today. Come back tomorrow.",
         )
 
     # Insert vote with 24h TTL
@@ -124,8 +129,8 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
         "table_hash": table_hash,
         "voter_token": body.voter_token,
         "vote": body.vote,
-        "voted_at": datetime.now(timezone.utc),
-        "expires_at": datetime.now(timezone.utc) + timedelta(hours=24),
+        "voted_at": datetime.now(UTC),
+        "expires_at": datetime.now(UTC) + timedelta(hours=24),
     }
     try:
         await db.votes.insert_one(vote_doc)
@@ -133,7 +138,7 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
         # A concurrent request with the same voter_token got in first.
         raise HTTPException(
             status_code=409,
-            detail="You already voted on this table today. Come back tomorrow."
+            detail="You already voted on this table today. Come back tomorrow.",
         )
 
     # Atomically update rotation counts
@@ -158,7 +163,9 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
 @router.get("/leaderboard", response_model=LeaderboardResponse)
 async def get_leaderboard(
     sort_by: Literal["score", "upvotes", "downvotes", "newest"] = Query("score"),
-    seat_count: int | None = Query(None, ge=3, le=7, description="Filter by seat count"),
+    seat_count: int | None = Query(
+        None, ge=3, le=7, description="Filter by seat count"
+    ),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
 ):
@@ -200,7 +207,9 @@ async def get_leaderboard(
 @router.get("/rotations/{table_hash}", response_model=RotationDetail)
 async def get_rotation(
     table_hash: str,
-    voter_token: str | None = Query(None, description="Voter token to check vote status"),
+    voter_token: str | None = Query(
+        None, description="Voter token to check vote status"
+    ),
 ):
     """Get a single rotation with optional vote status."""
     db = get_db()
@@ -213,10 +222,12 @@ async def get_rotation(
 
     user_vote = None
     if voter_token:
-        vote_doc = await db.votes.find_one({
-            "table_hash": table_hash,
-            "voter_token": voter_token,
-        })
+        vote_doc = await db.votes.find_one(
+            {
+                "table_hash": table_hash,
+                "voter_token": voter_token,
+            }
+        )
         if vote_doc:
             user_vote = vote_doc["vote"]
 

@@ -4,14 +4,13 @@ Extracts: name, photo URL, description, Wikipedia article URL, section letter.
 """
 
 import re
+
 import requests
 from bs4 import BeautifulSoup
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files"
 
-HEADERS = {
-    "User-Agent": "EvilBlunts/1.0 (Educational project; contact@example.com)"
-}
+HEADERS = {"User-Agent": "EvilBlunts/1.0 (Educational project; contact@example.com)"}
 
 
 def _fix_image_url(src: str) -> str | None:
@@ -23,15 +22,15 @@ def _fix_image_url(src: str) -> str | None:
     elif src.startswith("/"):
         src = "https://en.wikipedia.org" + src
     # Upscale thumbnail: replace width parameter
-    src = re.sub(r'/(\d+)px-', '/400px-', src)
+    src = re.sub(r"/(\d+)px-", "/400px-", src)
     return src
 
 
 def _clean_text(text: str) -> str:
     """Clean up extracted text: collapse whitespace, strip citation numbers."""
-    text = re.sub(r'\[\d+\]', '', text)  # remove [1], [23], etc.
-    text = re.sub(r'\[citation needed\]', '', text, flags=re.IGNORECASE)
-    text = re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r"\[\d+\]", "", text)  # remove [1], [23], etc.
+    text = re.sub(r"\[citation needed\]", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", text).strip()
     return text
 
 
@@ -44,7 +43,10 @@ def scrape_wikipedia() -> list[dict]:
     print("[wiki] Fetching Wikipedia page...", flush=True)
     resp = requests.get(WIKI_URL, headers=HEADERS, timeout=30)
     resp.raise_for_status()
-    print(f"[wiki] HTTP {resp.status_code}, response length: {len(resp.text)} chars", flush=True)
+    print(
+        f"[wiki] HTTP {resp.status_code}, response length: {len(resp.text)} chars",
+        flush=True,
+    )
 
     soup = BeautifulSoup(resp.text, "lxml")
     people = []
@@ -57,7 +59,10 @@ def scrape_wikipedia() -> list[dict]:
         return []
 
     content = max(candidates, key=lambda d: len(d.encode_contents()))
-    print(f"[wiki] Selected content div ({len(content.encode_contents())} bytes)", flush=True)
+    print(
+        f"[wiki] Selected content div ({len(content.encode_contents())} bytes)",
+        flush=True,
+    )
 
     current_letter = None
 
@@ -80,7 +85,11 @@ def scrape_wikipedia() -> list[dict]:
         so the actual content paragraphs are siblings of the wrapper div,
         not siblings of the h2/h3 itself."""
         parent = h.parent
-        if parent and parent.name == "div" and "mw-heading" in (parent.get("class") or []):
+        if (
+            parent
+            and parent.name == "div"
+            and "mw-heading" in (parent.get("class") or [])
+        ):
             return parent
         return h
 
@@ -88,9 +97,7 @@ def scrape_wikipedia() -> list[dict]:
         """Check if an element is a heading or a heading wrapper div."""
         if el.name in ("h2", "h3"):
             return True
-        if el.name == "div" and "mw-heading" in (el.get("class") or []):
-            return True
-        return False
+        return el.name == "div" and "mw-heading" in (el.get("class") or [])
 
     # Walk through all headings in order
     for heading in content.find_all(["h2", "h3"]):
@@ -107,8 +114,13 @@ def scrape_wikipedia() -> list[dict]:
                 continue
 
             name = _clean_text(_get_heading_text(heading))
-            if not name or name.lower() in ("references", "notes", "further reading",
-                                             "external links", "see also"):
+            if not name or name.lower() in (
+                "references",
+                "notes",
+                "further reading",
+                "external links",
+                "see also",
+            ):
                 continue
 
             # Get Wikipedia article URL from first link in heading
@@ -127,7 +139,7 @@ def scrape_wikipedia() -> list[dict]:
             while sibling and not _is_heading_boundary(sibling):
                 # Look for images
                 if not photo_url:
-                    img = sibling.find("img") if hasattr(sibling, 'find') else None
+                    img = sibling.find("img") if hasattr(sibling, "find") else None
                     if img:
                         src = img.get("src", "")
                         # Skip tiny icons and logos
@@ -152,14 +164,16 @@ def scrape_wikipedia() -> list[dict]:
             if len(description) < 20:
                 continue
 
-            people.append({
-                "name": name,
-                "photo_url": photo_url,
-                "description": description,
-                "wikipedia_url": wikipedia_url,
-                "section_letter": current_letter,
-                "has_photo": photo_url is not None,
-            })
+            people.append(
+                {
+                    "name": name,
+                    "photo_url": photo_url,
+                    "description": description,
+                    "wikipedia_url": wikipedia_url,
+                    "section_letter": current_letter,
+                    "has_photo": photo_url is not None,
+                }
+            )
 
     print(f"[wiki] Scraped {len(people)} people from Wikipedia", flush=True)
     return people
@@ -168,6 +182,8 @@ def scrape_wikipedia() -> list[dict]:
 if __name__ == "__main__":
     results = scrape_wikipedia()
     for p in results[:5]:
-        print(f"  {p['name']} | photo={'yes' if p['has_photo'] else 'no'} | {p['description'][:80]}...")
+        print(
+            f"  {p['name']} | photo={'yes' if p['has_photo'] else 'no'} | {p['description'][:80]}..."
+        )
     print(f"\nTotal: {len(results)} people")
     print(f"With photos: {sum(1 for p in results if p['has_photo'])}")

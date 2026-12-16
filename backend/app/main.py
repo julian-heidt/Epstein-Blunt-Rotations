@@ -2,16 +2,17 @@
 
 import os
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from app.database import get_db, close_db
+from app.database import close_db, get_db
+from app.leaderboard import router as leaderboard_router
 from app.limiter import limiter
 from app.routes import router
-from app.leaderboard import router as leaderboard_router
 from app.telemetry import setup_telemetry
 
 setup_telemetry()
@@ -29,9 +30,7 @@ async def _ensure_indexes():
     await db.rotations.create_index("seat_count")
     # Votes — TTL index auto-deletes expired vote docs
     await db.votes.create_index("expires_at", expireAfterSeconds=0)
-    await db.votes.create_index(
-        [("table_hash", 1), ("voter_token", 1)], unique=True
-    )
+    await db.votes.create_index([("table_hash", 1), ("voter_token", 1)], unique=True)
 
 
 @asynccontextmanager
