@@ -7,12 +7,10 @@ on:
       - backend/**
       - frontend/**
       - .github/workflows/build.yml
+  # No paths filter here: the build jobs are required checks, so they must
+  # start on every pull request. Each job detects relevant changes itself.
   pull_request:
     branches: [main]
-    paths:
-      - backend/**
-      - frontend/**
-      - .github/workflows/build.yml
 
 permissions:
   contents: read
@@ -37,11 +35,29 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - uses: docker/setup-buildx-action@v4
+      # Pull requests that do not touch this component skip every step below
+      # and still finish green, so the required check reports a result.
+      - name: Detect changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
+          if grep -Eq '^${{ matrix.component }}/|^\.github/workflows/build\.yml$' <<< "$changed"; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changes.outputs.build == 'true'
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: steps.changes.outputs.build == 'true' && github.event_name != 'pull_request'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -50,6 +66,7 @@ jobs:
 
       - name: Image metadata
         id: meta
+        if: steps.changes.outputs.build == 'true'
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/julian-heidt/evilblunts-${{ matrix.component }}
@@ -58,6 +75,7 @@ jobs:
             type=sha
 
       - name: Build and push
+        if: steps.changes.outputs.build == 'true'
         uses: docker/build-push-action@v7
         with:
           context: ./${{ matrix.component }}
