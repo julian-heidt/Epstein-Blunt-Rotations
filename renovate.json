@@ -16,6 +16,11 @@
       "matchPackageNames": ["vite", "@vitejs/plugin-react"],
       "matchUpdateTypes": ["major"],
       "groupName": "vite major"
+    },
+    {
+      "description": "Major updates are never automerged; they stay open for manual review",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
     }
   ]
 }
