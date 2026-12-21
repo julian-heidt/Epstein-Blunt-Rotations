@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "schedule:weekly", "group:allNonMajor"],
+  "automerge": true,
+  "platformAutomerge": true,
   "assignees": ["julian-heidt"],
   "packageRules": [
     {
