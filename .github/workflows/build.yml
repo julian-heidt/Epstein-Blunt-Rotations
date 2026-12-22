@@ -11,6 +11,8 @@ on:
   # start on every pull request. Each job detects relevant changes itself.
   pull_request:
     branches: [main]
+  # Dispatched by post-merge-dispatch after an approved PR is auto-merged.
+  workflow_dispatch:
 
 permissions:
   contents: read
