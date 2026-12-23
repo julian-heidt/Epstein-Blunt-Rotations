@@ -85,3 +85,4 @@ credentials/
 .env.local
 .env.production
 .env.staging
+.worktrees/

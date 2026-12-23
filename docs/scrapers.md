@@ -10,7 +10,7 @@ Scrapes the [List of people named in the Epstein files](https://en.wikipedia.org
 
 ### Extracted Fields
 - **name** — person's name from the `<h3>` heading
-- **photo_url** — first significant image (`width > 50px`), upscaled to 400px
+- **photo_url** — first significant image (`width > 50px`), upscaled to 330px
 - **description** — concatenated paragraph text between headings
 - **wikipedia_url** — link to the person's Wikipedia article
 - **section_letter** — the alphabetical letter section (A–Z)
