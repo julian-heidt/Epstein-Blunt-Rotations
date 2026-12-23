@@ -21,8 +21,8 @@ def _fix_image_url(src: str) -> str | None:
         src = "https:" + src
     elif src.startswith("/"):
         src = "https://en.wikipedia.org" + src
-    # Upscale thumbnail: replace width parameter
-    src = re.sub(r"/(\d+)px-", "/400px-", src)
+    # Upscale thumbnail. Wikimedia only serves its standard widths.
+    src = re.sub(r"/(\d+)px-", "/330px-", src)
     return src
 
 

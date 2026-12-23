@@ -2,7 +2,16 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+
+
+def _standard_thumb_width(url: str | None) -> str | None:
+    # Wikimedia answers 400 to non-standard thumbnail widths (https://w.wiki/GHai),
+    # and the database holds 400px URLs that only a reseed would rewrite.
+    return url.replace("/400px-", "/330px-") if url else url
+
+
+PhotoUrl = Annotated[str | None, AfterValidator(_standard_thumb_width)]
 
 # Valid slug: lowercase alphanumeric + hyphens, 1–80 chars
 SlugStr = Annotated[
@@ -13,7 +22,7 @@ SlugStr = Annotated[
 class PersonSummary(BaseModel):
     name: str
     slug: str
-    photo_url: str | None = None
+    photo_url: PhotoUrl = None
     has_photo: bool = False
     email_count: int | None = None
     jmail_description: str | None = None
@@ -23,7 +32,7 @@ class PersonSummary(BaseModel):
 class PersonDetail(BaseModel):
     name: str
     slug: str
-    photo_url: str | None = None
+    photo_url: PhotoUrl = None
     has_photo: bool = False
     description: str = ""
     email_count: int | None = None
@@ -46,7 +55,7 @@ class PersonSnapshot(BaseModel):
 
     name: str
     slug: str
-    photo_url: str | None = None
+    photo_url: PhotoUrl = None
 
 
 class RotationCreate(BaseModel):

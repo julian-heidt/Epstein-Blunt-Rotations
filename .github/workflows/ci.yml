@@ -28,14 +28,26 @@ jobs:
     if: ${{ github.event_name != 'pull_request_review' }}
     uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@main
 
-  # tests:
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - run: ./run-tests.sh
+  tests:
+    if: ${{ github.event_name != 'pull_request_review' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+      - run: pip install -r requirements.txt
+        working-directory: backend
+      - run: python -m unittest discover -s tests -t .
+        working-directory: backend
 
   ai-review:
-    needs: [baseline]
+    needs: [baseline, tests]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@main
     secrets: inherit
