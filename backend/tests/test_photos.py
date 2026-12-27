@@ -107,6 +107,14 @@ class BackfillTest(unittest.TestCase):
         )
         db.rotations.update_many.assert_called_once()
 
+    def test_read_failure_does_not_raise(self):
+        db = MagicMock()
+        db.people.find.side_effect = OSError("down")
+        with patch.object(run, "scrape_wikipedia") as scrape:
+            run.backfill_photos(db)
+        scrape.assert_not_called()
+        db.people.update_one.assert_not_called()
+
     def test_scrape_failure_changes_nothing(self):
         db = MagicMock()
         db.people.find.return_value = [{"slug": "jane-doe", "has_photo": False}]

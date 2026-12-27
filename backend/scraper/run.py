@@ -36,18 +36,19 @@ FORCE_RESEED = os.environ.get("FORCE_RESEED", "false").lower() == "true"
 def backfill_photos(db):
     """Add photos and article links a database seeded earlier is missing.
 
-    Never drops anything, and a failure leaves the database as it was.
+    Never drops anything. A failure is logged and startup continues. Updates
+    made before it stay, and the next start picks up the rest.
     """
-    missing = {
-        d["slug"]: d
-        for d in db.people.find(
-            {"$or": [{"has_photo": False}, {"wikipedia_url": None}]},
-            {"slug": 1, "has_photo": 1, "wikipedia_url": 1},
-        )
-    }
-    if not missing:
-        return
     try:
+        missing = {
+            d["slug"]: d
+            for d in db.people.find(
+                {"$or": [{"has_photo": False}, {"wikipedia_url": None}]},
+                {"slug": 1, "has_photo": 1, "wikipedia_url": 1},
+            )
+        }
+        if not missing:
+            return
         scraped = scrape_wikipedia()
         for person in scraped:
             slug = _slugify(person["name"])

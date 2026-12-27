@@ -24,6 +24,8 @@ HUMAN = "Q5"
 BATCH = 50
 # Free files that still must not be used, checked by eye.
 UNUSABLE = {
+    # A residency card scan. Held until the owner approves showing it.
+    "Karyna Shuliak as she appears on her United States Permanent Resident Card.png",
     # Maria Drokova's P18: a group shot, the middle of which is Vladimir Putin.
     "Vladimir Putin with cadets, Nashi and Rumol - 2006-11-04 03.jpg",
 }

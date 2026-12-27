@@ -171,6 +171,10 @@
   font-size: clamp(0.7rem, 1.8vw, 0.9rem);
   text-transform: uppercase;
   letter-spacing: 0.15em;
+}
+
+/* Two classes, so the narrow-screen width cap on .seat-name does not win. */
+.seat-name.seat-name--epstein {
   max-width: none;
 }
 
