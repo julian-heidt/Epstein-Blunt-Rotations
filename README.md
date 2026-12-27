@@ -122,4 +122,4 @@ This project is licensed under the [Creative Commons Attribution-ShareAlike 4.0 
 
 The fonts Syne and DM Sans are self-hosted under the SIL Open Font License 1.1. Their license texts are in `frontend/public/font-licenses/`.
 
-Biographical content, descriptions, and images are sourced from [Wikipedia](https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files) (CC BY-SA 4.0, Wikipedia contributors). Email corpus data is sourced from [jmail.world](https://jmail.world/person).
+Biographical content and descriptions are sourced from [Wikipedia](https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files) (CC BY-SA 4.0, Wikipedia contributors). Photos of people come from [Wikimedia Commons](https://commons.wikimedia.org/) and each has its own author and license, shown on its Commons file page. Email corpus data is sourced from [jmail.world](https://jmail.world/person).

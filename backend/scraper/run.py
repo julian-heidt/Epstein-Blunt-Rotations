@@ -11,7 +11,7 @@ from urllib.parse import quote_plus
 from pymongo import MongoClient
 
 from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
-from scraper.merge import merge_data
+from scraper.merge import _slugify, merge_data
 from scraper.wikipedia import scrape_wikipedia
 
 
@@ -33,6 +33,45 @@ MONGO_URI = _build_mongo_uri()
 FORCE_RESEED = os.environ.get("FORCE_RESEED", "false").lower() == "true"
 
 
+def backfill_photos(db):
+    """Add photos and article links a database seeded earlier is missing.
+
+    Never drops anything, and a failure leaves the database as it was.
+    """
+    missing = {
+        d["slug"]: d
+        for d in db.people.find(
+            {"$or": [{"has_photo": False}, {"wikipedia_url": None}]},
+            {"slug": 1, "has_photo": 1, "wikipedia_url": 1},
+        )
+    }
+    if not missing:
+        return
+    try:
+        scraped = scrape_wikipedia()
+        for person in scraped:
+            slug = _slugify(person["name"])
+            doc = missing.get(slug)
+            if not doc:
+                continue
+            update = {}
+            if not doc.get("wikipedia_url") and person["wikipedia_url"]:
+                update["wikipedia_url"] = person["wikipedia_url"]
+            if not doc.get("has_photo") and person["has_photo"]:
+                update["photo_url"] = person["photo_url"]
+                update["has_photo"] = True
+                # Saved tables keep their own copy of each person.
+                db.rotations.update_many(
+                    {"people.slug": slug},
+                    {"$set": {"people.$[p].photo_url": person["photo_url"]}},
+                    array_filters=[{"p.slug": slug}],
+                )
+            if update:
+                db.people.update_one({"slug": slug}, {"$set": update})
+    except Exception as e:  # noqa: BLE001 - the site must start without the backfill
+        print(f"[WARN] Photo backfill failed: {e}", flush=True)
+
+
 def seed_database():
     """Run the full scrape + merge + insert pipeline."""
     print("=" * 60, flush=True)
@@ -50,6 +89,7 @@ def seed_database():
     if existing > 0 and not FORCE_RESEED:
         print(f"Database already has {existing} documents. Skipping seed.")
         print("Set FORCE_RESEED=true to re-seed.")
+        backfill_photos(db)
         client.close()
         return
 

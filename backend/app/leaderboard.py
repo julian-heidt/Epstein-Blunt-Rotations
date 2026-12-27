@@ -166,7 +166,7 @@ async def get_leaderboard(
     seat_count: int | None = Query(
         None, ge=3, le=7, description="Filter by seat count"
     ),
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=10000),
     limit: int = Query(20, ge=1, le=100),
 ):
     """Paginated, filterable, sortable leaderboard."""

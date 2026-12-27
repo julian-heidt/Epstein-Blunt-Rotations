@@ -29,14 +29,14 @@ All three services run as a Docker Swarm stack. For local development, run them 
 - `votes` collection. Indexes: `expires_at` (TTL, so a vote document expires after 24 hours) and `table_hash` with `voter_token` (unique).
 
 ### Backend (`backend`)
-- Image: `python:3.12-slim`
+- Image: `python:3.15-slim`
 - Port: 8000
 - On startup, runs `python -m scraper.run` to scrape + seed, then starts `uvicorn`
 - Skips re-seeding if the database already has documents (override with `FORCE_RESEED=true`)
 - API framework: FastAPI with async Motor driver for MongoDB
 
 ### Frontend (`frontend`)
-- Build: `node:20-alpine` → production build with Vite
+- Build: `node:26-alpine` → production build with Vite
 - Serve: `nginx:1.31-alpine` on port 3500
 - nginx proxies `/api/` requests to the backend
 - The picker requires 3 to 7 people, matching the backend check on `POST /api/rotations`
@@ -60,7 +60,7 @@ The counters live in the backend's memory, so a backend restart resets them. Eac
 
 1. MongoDB starts and passes healthcheck
 2. Backend container starts, runs the scraper pipeline:
-   - **Step 1**: Scrape Wikipedia for 153 people (name, photo, description, article URL)
+   - **Step 1**: Scrape Wikipedia for about 160 people (name, photo, description, article URL) and look up missing photos on Wikimedia Commons
    - **Step 2**: Scrape jmail.world for ~221 contacts (name, email count, slug)
    - **Step 3**: Merge via 4-pass fuzzy matching (aliases → slug → normalized name → thefuzz)
    - **Step 4**: Insert merged documents into MongoDB
@@ -86,8 +86,8 @@ The round table always seats Jeffrey Epstein at the 12 o'clock position, with gu
 
 | Layer     | Technology                          |
 |-----------|-------------------------------------|
-| Frontend  | React 18, Vite 6, React Router 7, plain CSS |
-| Backend   | Python 3.12, FastAPI, Motor (async) |
+| Frontend  | React 19, Vite 8, React Router 7, plain CSS |
+| Backend   | Python 3.15, FastAPI, Motor (async) |
 | Database  | MongoDB 7.0                         |
 | Scraping  | BeautifulSoup4, lxml, requests      |
 | Matching  | thefuzz (fuzzy string matching)     |

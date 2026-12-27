@@ -90,6 +90,7 @@
   height: 72px;
   border-radius: var(--radius-round);
   object-fit: cover;
+  object-position: center 15%;
   border: 3px solid var(--border-strong);
   flex-shrink: 0;
 }
