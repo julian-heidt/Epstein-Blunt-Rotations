@@ -117,7 +117,10 @@ export default function Leaderboard({ onViewTable }) {
             <div className="lb-avatars">
               {rot.people.slice(0, 7).map((p) => (
                 <div key={p.slug} className="lb-mini-avatar" title={p.name}>
-                  <PersonPhoto person={p} initialsClassName="lb-mini-initials" />
+                  <PersonPhoto
+                    person={p}
+                    initialsClassName="lb-mini-initials"
+                  />
                 </div>
               ))}
             </div>
