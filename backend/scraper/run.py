@@ -12,7 +12,7 @@ from pymongo import MongoClient
 
 from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
 from scraper.merge import _slugify, merge_data
-from scraper.photos import add_credits
+from scraper.photos import UNUSABLE, add_credits, file_from_url
 from scraper.wikipedia import scrape_wikipedia
 
 
@@ -32,6 +32,39 @@ def _build_mongo_uri() -> str:
 
 MONGO_URI = _build_mongo_uri()
 FORCE_RESEED = os.environ.get("FORCE_RESEED", "false").lower() == "true"
+
+
+def drop_held_photos(db):
+    """Remove stored photos that are in UNUSABLE, from people and saved tables.
+
+    Needs only the database, so it works when Wikimedia is unreachable.
+    """
+
+    def held(url):
+        return file_from_url(url or "") in UNUSABLE
+
+    try:
+        urls = {u for u in db.rotations.distinct("people.photo_url") if held(u)}
+        for doc in db.people.find(
+            {"photo_url": {"$ne": None}}, {"slug": 1, "photo_url": 1}
+        ):
+            if held(doc["photo_url"]):
+                urls.add(doc["photo_url"])
+                db.people.update_one(
+                    {"slug": doc["slug"]},
+                    {
+                        "$set": {"photo_url": None, "has_photo": False},
+                        "$unset": {"photo_credit": ""},
+                    },
+                )
+        for url in sorted(urls):
+            db.rotations.update_many(
+                {"people.photo_url": url},
+                {"$set": {"people.$[p].photo_url": None}},
+                array_filters=[{"p.photo_url": url}],
+            )
+    except Exception as e:  # noqa: BLE001 - the site must start without this
+        print(f"[WARN] Removing held photos failed: {e}", flush=True)
 
 
 def backfill_photos(db):
@@ -111,6 +144,7 @@ def seed_database():
     if existing > 0 and not FORCE_RESEED:
         print(f"Database already has {existing} documents. Skipping seed.")
         print("Set FORCE_RESEED=true to re-seed.")
+        drop_held_photos(db)
         backfill_photos(db)
         backfill_credits(db)
         client.close()

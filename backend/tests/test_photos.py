@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 from bs4 import BeautifulSoup
 from scraper import photos, run
@@ -127,6 +127,47 @@ class CreditTest(unittest.TestCase):
             run.backfill_credits(db)
         db.people.update_one.assert_called_once_with(
             {"slug": "jane-doe"}, {"$set": {"photo_credit": {"author": "J"}}}
+        )
+
+
+class HeldPhotoTest(unittest.TestCase):
+    def test_clears_stored_copies(self):
+        base = "https://x/wikipedia/commons/thumb/a/ab/"
+        names = sorted(n.replace(" ", "_") for n in photos.UNUSABLE)
+        no_credit, stale, saved = (
+            f"{base}{names[0]}/330px-a.jpg",
+            f"{base}{names[1]}/330px-b.jpg",
+            f"{base}{names[0]}/400px-c.jpg",
+        )
+        fine = base + "Fine.jpg/330px-Fine.jpg"
+        db = MagicMock()
+        db.people.find.return_value = [
+            {"slug": "no-credit", "photo_url": no_credit},
+            {"slug": "stale", "photo_url": stale, "photo_credit": {"author": "J"}},
+            {"slug": "fine", "photo_url": fine},
+        ]
+        db.rotations.distinct.return_value = [saved, fine, None]
+
+        run.drop_held_photos(db)
+
+        change = {
+            "$set": {"photo_url": None, "has_photo": False},
+            "$unset": {"photo_credit": ""},
+        }
+        self.assertEqual(
+            db.people.update_one.call_args_list,
+            [call({"slug": "no-credit"}, change), call({"slug": "stale"}, change)],
+        )
+        self.assertEqual(
+            db.rotations.update_many.call_args_list,
+            [
+                call(
+                    {"people.photo_url": url},
+                    {"$set": {"people.$[p].photo_url": None}},
+                    array_filters=[{"p.photo_url": url}],
+                )
+                for url in sorted([no_credit, stale, saved])
+            ],
         )
 
 

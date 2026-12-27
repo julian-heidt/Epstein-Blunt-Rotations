@@ -43,6 +43,8 @@ It never searches by name. A namesake's face would be worse than a placeholder, 
 
 Every Commons photo, including the list page's own, gets `photo_credit` (author, license, file page) from Commons metadata. The person popup shows it.
 
+A file listed in `UNUSABLE` is also removed from an existing database and its saved tables at start.
+
 An already seeded database gets the missing credits, photos and article links at the next backend start. Nothing is dropped, and saved tables are updated too.
 
 ## jmail Scraper (`scraper/jmail.py`)
