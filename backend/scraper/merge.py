@@ -116,6 +116,7 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
             "description": person.get("description", ""),
             "section_letter": person.get("section_letter"),
             "has_photo": person.get("has_photo", False),
+            "photo_credit": person.get("photo_credit"),
             "email_count": None,
             "jmail_url": None,
             "jmail_description": None,

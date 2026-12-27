@@ -90,19 +90,24 @@
   height: 72px;
   border-radius: var(--radius-round);
   object-fit: cover;
+  object-position: center 15%;
   border: 3px solid var(--border-strong);
   flex-shrink: 0;
 }
 
-.modal-photo--placeholder {
-  background: var(--card);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-heading);
-  font-size: 1.2rem;
-  font-weight: 700;
+/* Pulled up into the header's bottom margin, so it sits under the photo. */
+.modal-credit {
+  margin: -0.75rem 0 1rem;
+  font-size: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.modal-credit a {
   color: var(--text-dim);
+}
+
+.modal-initials {
+  font-size: 1.2rem;
 }
 
 .modal-meta {

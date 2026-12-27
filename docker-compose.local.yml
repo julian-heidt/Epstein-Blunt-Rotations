@@ -1,0 +1,29 @@
+# Local stack built from source. docker-compose.yml is the Swarm stack and pulls
+# published images, so it cannot run a branch.
+#
+#   docker compose -f docker-compose.local.yml up --build
+#
+# Then open http://localhost:3500. The database has no password and publishes no
+# port. Remove it with `docker compose -f docker-compose.local.yml down -v`.
+
+name: ebr-local
+
+services:
+  mongo:
+    image: mongo:7.0
+
+  backend:
+    build: ./backend
+    environment:
+      MONGO_HOST: "mongo:27017"
+      TRUSTED_PROXY_CIDRS: "172.16.0.0/12"
+    depends_on:
+      - mongo
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3500:3500"
+    depends_on:
+      - backend

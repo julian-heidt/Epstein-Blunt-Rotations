@@ -43,12 +43,14 @@ jobs:
       # and still finish green, so the required check reports a result.
       - name: Detect changes
         id: changes
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
+          changed="$(git diff --name-only "origin/$BASE_REF...HEAD")"
           if grep -Eq '^${{ matrix.component }}/|^\.github/workflows/build\.yml$' <<< "$changed"; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else

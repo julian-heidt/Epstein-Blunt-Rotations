@@ -4,13 +4,20 @@ Extracts: name, photo URL, description, Wikipedia article URL, section letter.
 """
 
 import re
+from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
 
-WIKI_URL = "https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files"
+from scraper.photos import (
+    HEADERS,
+    add_credits,
+    add_missing_photos,
+    fold,
+    title_from_url,
+)
 
-HEADERS = {"User-Agent": "EvilBlunts/1.0 (Educational project; contact@example.com)"}
+WIKI_URL = "https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files"
 
 
 def _fix_image_url(src: str) -> str | None:
@@ -32,6 +39,18 @@ def _clean_text(text: str) -> str:
     text = re.sub(r"\[citation needed\]", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+def _article_url(element, name: str) -> str | None:
+    """The link in element whose text or target is the person's own name."""
+    for link in element.find_all("a", href=True):
+        url = urljoin(WIKI_URL, link["href"]).split("#")[0]
+        prefix = "https://en.wikipedia.org/wiki/"
+        if not url.startswith(prefix) or url.startswith(prefix + "File:"):
+            continue
+        if fold(name) in (fold(link.get_text()), fold(title_from_url(url))):
+            return url
+    return None
 
 
 def scrape_wikipedia() -> list[dict]:
@@ -123,11 +142,9 @@ def scrape_wikipedia() -> list[dict]:
             ):
                 continue
 
-            # Get Wikipedia article URL from first link in heading
+            # Headings carry no links. The entry's first paragraphs link the
+            # person's own article when there is one.
             wikipedia_url = None
-            first_link = heading.find("a")
-            if first_link and first_link.get("href", "").startswith("/wiki/"):
-                wikipedia_url = "https://en.wikipedia.org" + first_link["href"]
 
             # Collect content between this h3 and the next heading
             # Use the container (wrapper div or heading itself) for sibling traversal
@@ -152,6 +169,7 @@ def scrape_wikipedia() -> list[dict]:
 
                 # Collect paragraph text
                 if sibling.name == "p":
+                    wikipedia_url = wikipedia_url or _article_url(sibling, name)
                     text = _clean_text(sibling.get_text())
                     if text:
                         description_parts.append(text)
@@ -176,6 +194,16 @@ def scrape_wikipedia() -> list[dict]:
             )
 
     print(f"[wiki] Scraped {len(people)} people from Wikipedia", flush=True)
+    try:
+        add_missing_photos(people)
+    except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
+        print(f"[photos] Lookup failed, keeping placeholders: {e}", flush=True)
+    try:
+        add_credits(people)
+    except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
+        print(f"[photos] Credit lookup failed: {e}", flush=True)
+    without = [p["name"] for p in people if not p["has_photo"]]
+    print(f"[photos] {len(without)} without a photo: {', '.join(without)}", flush=True)
     return people
 
 

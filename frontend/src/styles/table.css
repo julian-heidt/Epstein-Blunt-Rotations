@@ -135,18 +135,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 15%;
 }
 
 .seat-initials {
-  font-family: var(--font-heading);
   font-size: clamp(0.8rem, 2vw, 1.1rem);
-  font-weight: 700;
-  color: var(--text-dim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
 }
 
 /* Epstein avatar special styles */
@@ -178,6 +171,11 @@
   font-size: clamp(0.7rem, 1.8vw, 0.9rem);
   text-transform: uppercase;
   letter-spacing: 0.15em;
+}
+
+/* Two classes, so the narrow-screen width cap on .seat-name does not win. */
+.seat-name.seat-name--epstein {
+  max-width: none;
 }
 
 /* Names always below the avatar */

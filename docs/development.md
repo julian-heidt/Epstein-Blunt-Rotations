@@ -63,6 +63,22 @@ docker stack deploy --with-registry-auth -c docker-compose.yml ebr
 
 > **Note:** `docker stack deploy` ignores `build:` directives. Images must exist in the registry before deploying.
 
+## Run a branch in Docker
+
+`docker-compose.local.yml` builds both images from the working tree and serves the site on http://localhost:3500.
+
+```bash
+docker compose -f docker-compose.local.yml up --build
+docker compose -f docker-compose.local.yml down -v
+```
+
+## Tests
+
+```bash
+pip install -r backend/requirements.txt pytest
+pytest backend/tests
+```
+
 ## Local Development
 
 ### Backend
@@ -135,6 +151,7 @@ evil-blunts/
 │   ├── scraper/
 │   │   ├── __init__.py
 │   │   ├── wikipedia.py      # Wikipedia scraper
+│   │   ├── photos.py         # Commons photos for people without one
 │   │   ├── jmail.py          # jmail.world scraper + fallback data
 │   │   ├── merge.py          # Fuzzy merge logic
 │   │   └── run.py            # Pipeline orchestrator
@@ -163,7 +180,7 @@ evil-blunts/
         │   ├── RotationTable.jsx
         │   ├── Seat.jsx
         │   ├── EpsteinSeat.jsx
-        │   ├── YouSeat.jsx
+        │   ├── PersonPhoto.jsx
         │   ├── PersonPicker.jsx
         │   ├── PersonModal.jsx
         │   ├── ShareButton.jsx

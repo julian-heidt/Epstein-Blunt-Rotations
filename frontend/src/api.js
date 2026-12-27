@@ -8,7 +8,8 @@ function _getCookie(name) {
 }
 
 function _setCookie(name, value, maxAgeDays = 365) {
-  document.cookie = `${name}=${value}; path=/; max-age=${maxAgeDays * 86400}; SameSite=Strict`;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=${value}; path=/; max-age=${maxAgeDays * 86400}; SameSite=Strict${secure}`;
 }
 
 function _uuid() {

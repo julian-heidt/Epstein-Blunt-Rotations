@@ -11,7 +11,8 @@ from urllib.parse import quote_plus
 from pymongo import MongoClient
 
 from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
-from scraper.merge import merge_data
+from scraper.merge import _slugify, merge_data
+from scraper.photos import UNUSABLE, add_credits, file_from_url
 from scraper.wikipedia import scrape_wikipedia
 
 
@@ -33,6 +34,99 @@ MONGO_URI = _build_mongo_uri()
 FORCE_RESEED = os.environ.get("FORCE_RESEED", "false").lower() == "true"
 
 
+def drop_held_photos(db):
+    """Remove stored photos that are in UNUSABLE, from people and saved tables.
+
+    Needs only the database, so it works when Wikimedia is unreachable.
+    """
+
+    def held(url):
+        return file_from_url(url or "") in UNUSABLE
+
+    try:
+        urls = {u for u in db.rotations.distinct("people.photo_url") if held(u)}
+        for doc in db.people.find(
+            {"photo_url": {"$ne": None}}, {"slug": 1, "photo_url": 1}
+        ):
+            if held(doc["photo_url"]):
+                urls.add(doc["photo_url"])
+                db.people.update_one(
+                    {"slug": doc["slug"]},
+                    {
+                        "$set": {"photo_url": None, "has_photo": False},
+                        "$unset": {"photo_credit": ""},
+                    },
+                )
+        for url in sorted(urls):
+            db.rotations.update_many(
+                {"people.photo_url": url},
+                {"$set": {"people.$[p].photo_url": None}},
+                array_filters=[{"p.photo_url": url}],
+            )
+    except Exception as e:  # noqa: BLE001 - the site must start without this
+        print(f"[WARN] Removing held photos failed: {e}", flush=True)
+
+
+def backfill_photos(db):
+    """Add photos and article links a database seeded earlier is missing.
+
+    Never drops anything. A failure is logged and startup continues. Updates
+    made before it stay, and the next start picks up the rest.
+    """
+    try:
+        missing = {
+            d["slug"]: d
+            for d in db.people.find(
+                {"$or": [{"has_photo": False}, {"wikipedia_url": None}]},
+                {"slug": 1, "has_photo": 1, "wikipedia_url": 1},
+            )
+        }
+        if not missing:
+            return
+        scraped = scrape_wikipedia()
+        for person in scraped:
+            slug = _slugify(person["name"])
+            doc = missing.get(slug)
+            if not doc:
+                continue
+            update = {}
+            if not doc.get("wikipedia_url") and person["wikipedia_url"]:
+                update["wikipedia_url"] = person["wikipedia_url"]
+            if not doc.get("has_photo") and person["has_photo"]:
+                update["photo_url"] = person["photo_url"]
+                update["has_photo"] = True
+                # Saved tables keep their own copy of each person.
+                db.rotations.update_many(
+                    {"people.slug": slug},
+                    {"$set": {"people.$[p].photo_url": person["photo_url"]}},
+                    array_filters=[{"p.slug": slug}],
+                )
+            if update:
+                db.people.update_one({"slug": slug}, {"$set": update})
+    except Exception as e:  # noqa: BLE001 - the site must start without the backfill
+        print(f"[WARN] Photo backfill failed: {e}", flush=True)
+
+
+def backfill_credits(db):
+    """Credit the stored photos that have none, including newly backfilled ones."""
+    try:
+        people = list(
+            db.people.find(
+                {"has_photo": True, "photo_credit": None},
+                {"slug": 1, "photo_url": 1},
+            )
+        )
+        add_credits(people)
+        for person in people:
+            if person.get("photo_credit"):
+                db.people.update_one(
+                    {"slug": person["slug"]},
+                    {"$set": {"photo_credit": person["photo_credit"]}},
+                )
+    except Exception as e:  # noqa: BLE001 - the site must start without the credits
+        print(f"[WARN] Photo credit backfill failed: {e}", flush=True)
+
+
 def seed_database():
     """Run the full scrape + merge + insert pipeline."""
     print("=" * 60, flush=True)
@@ -50,6 +144,9 @@ def seed_database():
     if existing > 0 and not FORCE_RESEED:
         print(f"Database already has {existing} documents. Skipping seed.")
         print("Set FORCE_RESEED=true to re-seed.")
+        drop_held_photos(db)
+        backfill_photos(db)
+        backfill_credits(db)
         client.close()
         return
 

@@ -10,7 +10,7 @@ Scrapes the [List of people named in the Epstein files](https://en.wikipedia.org
 
 ### Extracted Fields
 - **name** — person's name from the `<h3>` heading
-- **photo_url** — first significant image (`width > 50px`), upscaled to 330px
+- **photo_url** — first significant image (`width > 50px`), upscaled to 330px, or a Commons photo found by `scraper/photos.py`
 - **description** — concatenated paragraph text between headings
 - **wikipedia_url** — link to the person's Wikipedia article
 - **section_letter** — the alphabetical letter section (A–Z)
@@ -30,6 +30,22 @@ Scrapes the [List of people named in the Epstein files](https://en.wikipedia.org
 - `_is_heading_boundary(el)` — identifies both raw headings and wrapper divs as section boundaries
 - `_fix_image_url(src)` — normalizes Wikipedia image URLs to full HTTPS, upscales thumbnails
 - `_clean_text(text)` — strips citation markers `[1]`, collapses whitespace
+
+## Missing photos (`scraper/photos.py`)
+
+For people the list page shows without a photo, the scraper takes the article the entry links under the person's own name, then:
+
+1. Checks that the article's Wikidata item is a human known by that name. A link that redirects to a relative or a company is rejected.
+2. Takes the item's image (P18), or else the article's free lead image.
+3. Keeps it only if the file is on Wikimedia Commons.
+
+It never searches by name. A namesake's face would be worse than a placeholder, and Commons has miscategorised namesakes. People with no free photo keep their initials, and the backend log lists them.
+
+Every Commons photo, including the list page's own, gets `photo_credit` (author, license, file page) from Commons metadata. The person popup shows it.
+
+A file listed in `UNUSABLE` is also removed from an existing database and its saved tables at start.
+
+An already seeded database gets the missing credits, photos and article links at the next backend start. Nothing is dropped, and saved tables are updated too.
 
 ## jmail Scraper (`scraper/jmail.py`)
 

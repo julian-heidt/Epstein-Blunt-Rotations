@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import PersonPhoto from "./PersonPhoto";
 
 // The backend rejects a rotation with fewer than 3 people (422), so the
 // picker must not let a smaller table through.
@@ -93,18 +94,10 @@ export default function PersonPicker({
             onClick={() => toggle(person)}
           >
             <div className="picker-card-photo">
-              {person.photo_url ? (
-                <img src={person.photo_url} alt={person.name} loading="lazy" />
-              ) : (
-                <span className="picker-card-initials">
-                  {person.name
-                    .split(" ")
-                    .map((w) => w[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </span>
-              )}
+              <PersonPhoto
+                person={person}
+                initialsClassName="picker-card-initials"
+              />
             </div>
             <span className="picker-card-name">{person.name}</span>
             {isSelected(person.slug) && (
