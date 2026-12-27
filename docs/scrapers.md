@@ -41,7 +41,9 @@ For people the list page shows without a photo, the scraper takes the article th
 
 It never searches by name. A namesake's face would be worse than a placeholder, and Commons has miscategorised namesakes. People with no free photo keep their initials, and the backend log lists them.
 
-An already seeded database gets the missing photos and article links at the next backend start. Nothing is dropped, and saved tables are updated too.
+Every Commons photo, including the list page's own, gets `photo_credit` (author, license, file page) from Commons metadata. The person popup shows it.
+
+An already seeded database gets the missing credits, photos and article links at the next backend start. Nothing is dropped, and saved tables are updated too.
 
 ## jmail Scraper (`scraper/jmail.py`)
 

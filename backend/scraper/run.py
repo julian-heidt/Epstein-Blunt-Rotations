@@ -12,6 +12,7 @@ from pymongo import MongoClient
 
 from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
 from scraper.merge import _slugify, merge_data
+from scraper.photos import add_credits
 from scraper.wikipedia import scrape_wikipedia
 
 
@@ -73,6 +74,26 @@ def backfill_photos(db):
         print(f"[WARN] Photo backfill failed: {e}", flush=True)
 
 
+def backfill_credits(db):
+    """Credit the stored photos that have none, including newly backfilled ones."""
+    try:
+        people = list(
+            db.people.find(
+                {"has_photo": True, "photo_credit": None},
+                {"slug": 1, "photo_url": 1},
+            )
+        )
+        add_credits(people)
+        for person in people:
+            if person.get("photo_credit"):
+                db.people.update_one(
+                    {"slug": person["slug"]},
+                    {"$set": {"photo_credit": person["photo_credit"]}},
+                )
+    except Exception as e:  # noqa: BLE001 - the site must start without the credits
+        print(f"[WARN] Photo credit backfill failed: {e}", flush=True)
+
+
 def seed_database():
     """Run the full scrape + merge + insert pipeline."""
     print("=" * 60, flush=True)
@@ -91,6 +112,7 @@ def seed_database():
         print(f"Database already has {existing} documents. Skipping seed.")
         print("Set FORCE_RESEED=true to re-seed.")
         backfill_photos(db)
+        backfill_credits(db)
         client.close()
         return
 

@@ -19,6 +19,12 @@ SlugStr = Annotated[
 ]
 
 
+class PhotoCredit(BaseModel):
+    author: str
+    license: str
+    url: str
+
+
 class PersonSummary(BaseModel):
     name: str
     slug: str
@@ -34,6 +40,7 @@ class PersonDetail(BaseModel):
     slug: str
     photo_url: PhotoUrl = None
     has_photo: bool = False
+    photo_credit: PhotoCredit | None = None
     description: str = ""
     email_count: int | None = None
     jmail_url: str | None = None

@@ -12,6 +12,7 @@ import unicodedata
 from urllib.parse import unquote
 
 import requests
+from bs4 import BeautifulSoup
 
 HEADERS = {
     "User-Agent": "EvilBlunts/1.0 (https://github.com/julian-heidt/Epstein-Blunt-Rotations)"
@@ -24,7 +25,7 @@ HUMAN = "Q5"
 BATCH = 50
 # Free files that still must not be used, checked by eye.
 UNUSABLE = {
-    # A residency card scan. Held until the owner approves showing it.
+    # A residency card scan. The owner decided not to show it.
     "Karyna Shuliak as she appears on her United States Permanent Resident Card.png",
     # Maria Drokova's P18: a group shot, the middle of which is Vladimir Putin.
     "Vladimir Putin with cadets, Nashi and Rumol - 2006-11-04 03.jpg",
@@ -128,6 +129,69 @@ def image_file(
     files = _values(entity, "P18")
     file = files[0] if files else lead_image
     return file.replace("_", " ") if file else None
+
+
+def file_from_url(url: str) -> str | None:
+    """The file name in a Commons photo or thumbnail URL."""
+    path = url.split("?")[0].split("/wikipedia/commons/")
+    if len(path) != 2:
+        return None
+    parts = path[1].split("/")
+    if parts[0] == "thumb":
+        parts = parts[1:]
+    return unquote(parts[2]).replace("_", " ") if len(parts) > 2 else None
+
+
+def _plain_text(html: str) -> str:
+    soup = BeautifulSoup(html, "lxml")
+    for hidden in soup.find_all(style=re.compile(r"display:\s*none")):
+        hidden.decompose()
+    text = " ".join(soup.get_text().split())
+    # US agency files put a whole licensing notice where the author goes.
+    agency = re.search(r"released by the (.+?) with the ID", text)
+    return agency.group(1) if agency else text
+
+
+def add_credits(people: list[dict]) -> None:
+    """Set photo_credit on everyone with a Commons photo, from Commons metadata.
+
+    A photo held back in UNUSABLE is removed, wherever it came from.
+    """
+    files = {}
+    for person in people:
+        file = file_from_url(person.get("photo_url") or "")
+        if file in UNUSABLE:
+            person.update(photo_url=None, has_photo=False)
+        elif file:
+            files.setdefault(file, []).append(person)
+
+    for batch in _batches(sorted(files)):
+        query = _get(
+            COMMONS_API,
+            action="query",
+            titles="|".join(f"File:{f}" for f in batch),
+            prop="imageinfo",
+            iiprop="url|extmetadata",
+            iiextmetadatafilter="Artist|LicenseShortName",
+        )["query"]
+        normalized = {m["to"]: m["from"] for m in query.get("normalized", [])}
+        for page in query["pages"]:
+            info = page.get("imageinfo")
+            if not info:
+                continue
+            meta = info[0].get("extmetadata", {})
+            credit = {
+                "author": _plain_text(meta.get("Artist", {}).get("value", ""))
+                or "Unknown author",
+                "license": _plain_text(
+                    meta.get("LicenseShortName", {}).get("value", "")
+                )
+                or "License on file page",
+                "url": info[0]["descriptionurl"],
+            }
+            title = normalized.get(page["title"], page["title"])
+            for person in files.get(title.removeprefix("File:"), []):
+                person["photo_credit"] = credit
 
 
 def commons_thumbs(files: list[str]) -> dict[str, str]:

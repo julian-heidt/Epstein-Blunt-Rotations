@@ -71,6 +71,65 @@ class UnusableFileTest(unittest.TestCase):
             self.assertEqual(photos.commons_thumbs(["A.jpg"]), {})
 
 
+class CreditTest(unittest.TestCase):
+    URL = "https://x/wikipedia/commons/thumb/a/ab/A_%28b%29.jpg/330px-A.jpg?u=1"
+
+    def test_file_name_from_urls(self):
+        self.assertEqual(photos.file_from_url(self.URL), "A (b).jpg")
+        original = "https://x/wikipedia/commons/a/ab/A.jpg"
+        self.assertEqual(photos.file_from_url(original), "A.jpg")
+        self.assertIsNone(photos.file_from_url("https://x/wikipedia/en/a/ab/A.jpg"))
+
+    def test_credit_strips_html(self):
+        artist = '<a href="//x">Jane</a> <span style="display: none;">Jane</span>'
+        info = {
+            "descriptionurl": "https://x/wiki/File:A",
+            "extmetadata": {
+                "Artist": {"value": artist},
+                "LicenseShortName": {"value": "CC BY 4.0"},
+            },
+        }
+        pages = [{"title": "File:A (b).jpg", "imageinfo": [info]}]
+        people = [{"photo_url": self.URL}]
+        with patch.object(photos, "_get", return_value={"query": {"pages": pages}}):
+            photos.add_credits(people)
+        self.assertEqual(
+            people[0]["photo_credit"],
+            {"author": "Jane", "license": "CC BY 4.0", "url": "https://x/wiki/File:A"},
+        )
+
+    def test_agency_notice_becomes_its_name(self):
+        notice = (
+            '<table><tr><td><span style="display:none">x</span>This image was '
+            "released by the United States Department of Defense with the "
+            '<a href="#">ID</a> 1. This tag does not indicate...</td></tr></table>'
+        )
+        self.assertEqual(
+            photos._plain_text(notice), "United States Department of Defense"
+        )
+
+    def test_drops_a_held_photo(self):
+        name = next(n for n in photos.UNUSABLE if n.startswith("Karyna"))
+        url = "https://x/wikipedia/commons/a/ab/" + name.replace(" ", "_")
+        people = [{"photo_url": url, "has_photo": True}]
+        photos.add_credits(people)
+        self.assertIsNone(people[0]["photo_url"])
+        self.assertFalse(people[0]["has_photo"])
+
+    def test_backfill_writes_the_credit(self):
+        db = MagicMock()
+        db.people.find.return_value = [{"slug": "jane-doe", "photo_url": "u"}]
+
+        def credit(people):
+            people[0]["photo_credit"] = {"author": "J"}
+
+        with patch.object(run, "add_credits", side_effect=credit):
+            run.backfill_credits(db)
+        db.people.update_one.assert_called_once_with(
+            {"slug": "jane-doe"}, {"$set": {"photo_credit": {"author": "J"}}}
+        )
+
+
 class ArticleLinkTest(unittest.TestCase):
     def test_picks_the_persons_own_link(self):
         html = (

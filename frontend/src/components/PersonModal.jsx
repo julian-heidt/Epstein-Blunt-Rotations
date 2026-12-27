@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import PersonPhoto from "./PersonPhoto";
 
 /**
@@ -20,6 +20,12 @@ export default function PersonModal({ person, onClose }) {
     };
   }, []);
 
+  const [failedUrl, setFailedUrl] = useState(null);
+  const credit =
+    person.photo_url && person.photo_url !== failedUrl
+      ? person.photo_credit
+      : null;
+
   const emailBadge = person.email_count
     ? person.email_count >= 100
       ? "🔥 100+ emails"
@@ -40,6 +46,7 @@ export default function PersonModal({ person, onClose }) {
             person={person}
             className="modal-photo"
             initialsClassName="modal-photo modal-initials"
+            onFail={setFailedUrl}
           />
           <div className="modal-meta">
             <h2 className="modal-name">{person.name}</h2>
@@ -51,6 +58,14 @@ export default function PersonModal({ person, onClose }) {
             )}
           </div>
         </div>
+
+        {credit && (
+          <p className="modal-credit">
+            <a href={credit.url} target="_blank" rel="noreferrer">
+              Photo: {credit.author}, {credit.license}
+            </a>
+          </p>
+        )}
 
         <div className="modal-body">
           {person.description && (

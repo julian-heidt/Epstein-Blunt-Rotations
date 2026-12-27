@@ -9,7 +9,13 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from scraper.photos import HEADERS, add_missing_photos, fold, title_from_url
+from scraper.photos import (
+    HEADERS,
+    add_credits,
+    add_missing_photos,
+    fold,
+    title_from_url,
+)
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files"
 
@@ -192,6 +198,10 @@ def scrape_wikipedia() -> list[dict]:
         add_missing_photos(people)
     except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
         print(f"[photos] Lookup failed, keeping placeholders: {e}", flush=True)
+    try:
+        add_credits(people)
+    except (requests.RequestException, RuntimeError, ValueError, KeyError) as e:
+        print(f"[photos] Credit lookup failed: {e}", flush=True)
     without = [p["name"] for p in people if not p["has_photo"]]
     print(f"[photos] {len(without)} without a photo: {', '.join(without)}", flush=True)
     return people

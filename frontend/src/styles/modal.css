@@ -95,6 +95,17 @@
   flex-shrink: 0;
 }
 
+/* Pulled up into the header's bottom margin, so it sits under the photo. */
+.modal-credit {
+  margin: -0.75rem 0 1rem;
+  font-size: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.modal-credit a {
+  color: var(--text-dim);
+}
+
 .modal-initials {
   font-size: 1.2rem;
 }

@@ -25,6 +25,7 @@ DETAIL_PROJECTION = {
     "slug": 1,
     "photo_url": 1,
     "has_photo": 1,
+    "photo_credit": 1,
     "description": 1,
     "email_count": 1,
     "jmail_url": 1,
