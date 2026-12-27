@@ -95,15 +95,8 @@
   flex-shrink: 0;
 }
 
-.modal-photo--placeholder {
-  background: var(--card);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-heading);
+.modal-initials {
   font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--text-dim);
 }
 
 .modal-meta {

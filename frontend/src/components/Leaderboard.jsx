@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { fetchLeaderboard, getVoterToken } from "../api";
+import PersonPhoto from "./PersonPhoto";
 
 const SORT_OPTIONS = [
   { value: "score", label: "Highest Score" },
@@ -116,17 +117,7 @@ export default function Leaderboard({ onViewTable }) {
             <div className="lb-avatars">
               {rot.people.slice(0, 7).map((p) => (
                 <div key={p.slug} className="lb-mini-avatar" title={p.name}>
-                  {p.photo_url ? (
-                    <img src={p.photo_url} alt={p.name} />
-                  ) : (
-                    <span className="lb-mini-initials">
-                      {p.name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")
-                        .slice(0, 2)}
-                    </span>
-                  )}
+                  <PersonPhoto person={p} initialsClassName="lb-mini-initials" />
                 </div>
               ))}
             </div>

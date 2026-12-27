@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import PersonPhoto from "./PersonPhoto";
 
 /**
  * Modal overlay showing person details on seat click.
@@ -35,22 +36,11 @@ export default function PersonModal({ person, onClose }) {
         </button>
 
         <div className="modal-header">
-          {person.photo_url ? (
-            <img
-              className="modal-photo"
-              src={person.photo_url}
-              alt={person.name}
-            />
-          ) : (
-            <div className="modal-photo modal-photo--placeholder">
-              {person.name
-                .split(" ")
-                .map((w) => w[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
-            </div>
-          )}
+          <PersonPhoto
+            person={person}
+            className="modal-photo"
+            initialsClassName="modal-photo modal-initials"
+          />
           <div className="modal-meta">
             <h2 className="modal-name">{person.name}</h2>
             {emailBadge && <span className="modal-badge">{emailBadge}</span>}

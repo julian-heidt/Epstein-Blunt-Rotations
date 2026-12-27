@@ -180,6 +180,7 @@ evil-blunts/
         │   ├── RotationTable.jsx
         │   ├── Seat.jsx
         │   ├── EpsteinSeat.jsx
+        │   ├── PersonPhoto.jsx
         │   ├── PersonPicker.jsx
         │   ├── PersonModal.jsx
         │   ├── ShareButton.jsx
