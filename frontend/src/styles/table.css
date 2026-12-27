@@ -158,10 +158,10 @@
   font-weight: 600;
   color: var(--text);
   text-align: center;
-  white-space: nowrap;
-  max-width: 100px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* max-content keeps seats near the right edge from wrapping early. */
+  width: max-content;
+  max-width: 130px;
+  overflow-wrap: break-word;
   pointer-events: none;
 }
 
@@ -208,6 +208,6 @@
 
   .seat-name {
     font-size: 0.55rem;
-    max-width: 60px;
+    max-width: 76px;
   }
 }
