@@ -161,8 +161,7 @@
   /* max-content keeps seats near the right edge from wrapping early. */
   width: max-content;
   max-width: 130px;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   pointer-events: none;
 }
 
@@ -209,6 +208,6 @@
 
   .seat-name {
     font-size: 0.55rem;
-    max-width: 68px;
+    max-width: 76px;
   }
 }
