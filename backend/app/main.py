@@ -4,12 +4,14 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from app.database import close_db, get_db
+from app.errors import validation_error_handler
 from app.leaderboard import router as leaderboard_router
 from app.limiter import limiter
 from app.routes import router
@@ -56,6 +58,7 @@ app = FastAPI(
 # Rate limiter
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RequestValidationError, validation_error_handler)
 
 # CORS — read from env so the production domain works
 _raw_origins = os.environ.get(
