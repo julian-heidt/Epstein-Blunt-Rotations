@@ -1,12 +1,19 @@
 """API routes for the Evil Blunts backend."""
 
+import logging
+
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 
 from app.database import get_db
 from app.limiter import limiter
 from app.models import HealthResponse, PersonDetail, PersonSummary
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api")
+
+# Upper bound on rows returned by GET /api/people. Exceeding it logs a warning.
+PEOPLE_CAP = 1000
 
 # Fields to exclude from list responses (keep it lean)
 SUMMARY_PROJECTION = {
@@ -65,7 +72,15 @@ async def list_people(
         query["section_letter"] = letter.upper()
 
     cursor = db.people.find(query, SUMMARY_PROJECTION).sort("name", 1)
-    results = await cursor.to_list(length=300)
+    # Ask for one more than the cap so a full collection is detectable.
+    results = await cursor.to_list(length=PEOPLE_CAP + 1)
+    if len(results) > PEOPLE_CAP:
+        logger.warning(
+            "people list hit the %d cap; returning the first %d",
+            PEOPLE_CAP,
+            PEOPLE_CAP,
+        )
+        results = results[:PEOPLE_CAP]
     return results
 
 
