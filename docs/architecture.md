@@ -52,7 +52,7 @@ All three services run as a Docker Swarm stack. For local development, run them 
 
 `10.0.0.0/8` is the default Swarm overlay range. If your overlay networks use a subnet outside it, change `set_real_ip_from` and `TRUSTED_PROXY_CIDRS` together. A wrong range fails safe: every visitor shares one bucket, as before this chain existed. It never lets a visitor choose a bucket.
 
-The chain only works if the reverse proxy sees the visitor's real address. Through a Swarm routing mesh, it sees a mesh address instead, so every visitor arrives as a `10.0.0.x` address. Publish the proxy's ports 80 and 443 in host mode, or run the proxy outside the routing mesh.
+The chain only works if the reverse proxy sees the visitor's real address. Through a Swarm routing mesh, it sees a mesh address instead, so every visitor arrives as a `10.0.0.x` address. Publish the proxy's ports 80 and 443 on the host, or run the proxy outside the routing mesh.
 
 The counters live in the backend's memory, so a backend restart resets them. Each IPv6 address gets its own bucket, so a visitor with a whole /64 can rotate through many.
 
