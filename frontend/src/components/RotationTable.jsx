@@ -6,7 +6,12 @@ import EpsteinSeat from "./EpsteinSeat";
  * Epstein is always at the top (12 o'clock position).
  * Seats are positioned using trig on a circle.
  */
-export default function RotationTable({ people, onSeatClick }) {
+export default function RotationTable({ people: unordered, onSeatClick }) {
+  // Seats follow slug order, so the same people always sit the same way,
+  // whether freshly spun, saved, or reloaded.
+  const people = [...unordered].sort((a, b) =>
+    (a.slug || a.name).localeCompare(b.slug || b.name)
+  );
   const totalSeats = people.length + 1; // +1 for Epstein
   const angleStep = 360 / totalSeats;
 
