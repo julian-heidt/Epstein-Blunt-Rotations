@@ -8,7 +8,7 @@
 
 ## Quick Start (Local)
 
-`docker-compose.yml` is a Swarm stack file. It has no `build:` keys, publishes no ports, expects the external `proxy-net` network and pulls private GHCR images, so `docker compose up` does not work with it. Run the three pieces directly:
+`docker-compose.yml` is a Swarm stack file. It has no `build:` keys, publishes no ports, expects the external `proxy-net` and `monitoring` networks and pulls private GHCR images, so `docker compose up` does not work with it. Run the three pieces directly:
 
 ```bash
 docker run -d --name ebr-mongo -p 127.0.0.1:27017:27017 mongo:7.0
@@ -39,13 +39,19 @@ docker build -t evilblunts-backend:dev ./backend
 docker build -t evilblunts-frontend:dev ./frontend
 ```
 
-Pushed images live at `ghcr.io/julian-heidt/evilblunts-backend` and `ghcr.io/julian-heidt/evilblunts-frontend`, tagged `latest` and `sha-<short commit>`. The packages are private; see the README's Deployment section for how the Swarm authenticates and what to do when `latest` is broken.
+Pushed images live at `ghcr.io/julian-heidt/evilblunts-backend` and `ghcr.io/julian-heidt/evilblunts-frontend`, tagged `latest` and `sha-<short commit>`. The packages are private, so a Swarm that pulls them needs a registry login (see Deploying to Docker Swarm).
 
 ## Deploying to Docker Swarm
 
+### Before the first deploy
+
+- The stack file declares two external overlay networks, `proxy-net` and `monitoring`. Create any that do not exist yet, for example `docker network create -d overlay --attachable proxy-net`.
+- Node labels: `avx=true` on each node with an AVX CPU (MongoDB needs one), and `ebr_mongo=true` on the one node that keeps the Mongo volume.
+- Log in to `ghcr.io` on a manager with a token that has `read:packages`, so the Swarm can pull the images.
+
 ### Via CLI
 
-The manager needs a GHCR login first, or `--with-registry-auth` sends no credentials. `docker login` prompts for a classic PAT with `read:packages`, which never goes on the command line. The README's "Deploying by hand" section says where to get one.
+The manager needs a GHCR login first, or `--with-registry-auth` sends no credentials. `docker login` prompts for a GitHub token with the `read:packages` scope. Enter it at the prompt; it never goes on the command line.
 
 ```bash
 docker login ghcr.io -u julian-heidt
@@ -53,13 +59,13 @@ export $(grep -v '^#' .env | xargs)
 docker stack deploy --with-registry-auth -c docker-compose.yml ebr
 ```
 
-### Via Portainer Git Integration
+### Via Git-based stack
 
 1. Merge to `main` and wait for the **Build** workflow to go green
-2. In Portainer, create a new **Stack** → choose **Git Repository**
+2. In your stack manager, create a new stack from a Git repository
 3. Point to this repo and set `docker-compose.yml` as the compose file
 4. Add environment variables: `MONGO_ROOT_USERNAME`, `MONGO_ROOT_PASSWORD`, `ALLOWED_ORIGINS`
-5. Deploy. Portainer pulls the compose file from Git and the images from `ghcr.io` (the `ghcr-julian-heidt` registry must exist in Portainer first, with access to the Swarm environment). The README's Deployment section lists the GitOps settings.
+5. Deploy. The manager pulls the compose file from Git and the images from `ghcr.io`, so it needs a `ghcr.io` registry login with a token that has `read:packages`.
 
 > **Note:** `docker stack deploy` ignores `build:` directives. Images must exist in the registry before deploying.
 
