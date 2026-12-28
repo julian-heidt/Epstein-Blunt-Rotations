@@ -8,6 +8,9 @@ import re
 
 from thefuzz import fuzz
 
+# Fuzzy name matches need at least this token-sort score (0-100).
+FUZZY_MIN_SCORE = 90
+
 # Hardcoded aliases for known mismatches between the two sources
 ALIASES = {
     "Andrew Mountbatten-Windsor": ["Prince Andrew", "prince-andrew"],
@@ -53,6 +56,28 @@ def _normalize(name: str) -> str:
     n = re.sub(r"[^a-z\s]", "", n)
     n = re.sub(r"\s+", " ", n).strip()
     return n
+
+
+def _fuzzy_match(norm: str, candidates: dict[str, list[dict]]) -> dict | None:
+    """Return the one contact whose name is close to norm, or None.
+
+    The first and last words must match exactly, so a near first name (Jane,
+    Janet) or a near surname (Smith, Smyth) never stands in for another
+    person. Several close contacts are ambiguous, so none is chosen. Contacts
+    that share a name count too, so a shared name is never the lone match.
+    """
+    words = norm.split()
+    if not words:
+        return None
+    first, last = words[0], words[-1]
+    close = []
+    for jname, contacts in candidates.items():
+        jwords = jname.split()
+        if not jwords or jwords[0] != first or jwords[-1] != last:
+            continue
+        if fuzz.token_sort_ratio(norm, jname) >= FUZZY_MIN_SCORE:
+            close.extend(contacts)
+    return close[0] if len(close) == 1 else None
 
 
 def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict]:
@@ -111,16 +136,7 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
         if name in ALIASES:
             names.append(_normalize(ALIASES[name][0]))
         if not jmail_match and not any(n in ambiguous for n in names):
-            best_score = 0
-            best_match = None
-            norm = _normalize(name)
-            for jname, jcontact in jmail_by_name.items():
-                score = fuzz.token_sort_ratio(norm, jname)
-                if score > best_score:
-                    best_score = score
-                    best_match = jcontact
-            if best_score >= 82:
-                jmail_match = best_match
+            jmail_match = _fuzzy_match(_normalize(name), by_name)
 
         # Build merged document
         doc = {
