@@ -29,7 +29,7 @@ All three services run as a Docker Swarm stack. For local development, run them 
 - `votes` collection. Indexes: `expires_at` (TTL, so a vote document expires after 24 hours) and `table_hash` with `voter_token` (unique).
 
 ### Backend (`backend`)
-- Image: `python:3.15.3-slim`
+- Image: `python:3.15-slim`
 - Port: 8000
 - On startup, runs `python -m scraper.run` to scrape + seed, then starts `uvicorn`
 - Skips re-seeding if the database already has documents (override with `FORCE_RESEED=true`)
@@ -37,7 +37,7 @@ All three services run as a Docker Swarm stack. For local development, run them 
 
 ### Frontend (`frontend`)
 - Build: `node:26-alpine` → production build with Vite
-- Serve: `nginx:1.31.11-alpine` on port 3500
+- Serve: `nginx:1.31-alpine` on port 3500
 - nginx proxies `/api/` requests to the backend
 - The picker requires 3 to 7 people, matching the backend check on `POST /api/rotations`
 
