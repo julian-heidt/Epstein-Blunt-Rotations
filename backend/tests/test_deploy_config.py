@@ -38,11 +38,6 @@ class ProductionCorsDefaultTest(unittest.TestCase):
         self.assertIsNotNone(match)
         self.assertEqual(match.group(1), "https://evilblunts.org")
 
-    def test_local_compose_keeps_localhost(self):
-        """The local compose still allows the local frontend origin."""
-        local = (ROOT / "docker-compose.local.yml").read_text()
-        self.assertIn("ALLOWED_ORIGINS: http://localhost:3500", local)
-
 
 if __name__ == "__main__":
     unittest.main()

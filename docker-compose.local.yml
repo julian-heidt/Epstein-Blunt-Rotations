@@ -16,7 +16,6 @@ services:
     build: ./backend
     environment:
       MONGO_HOST: "mongo:27017"
-      ALLOWED_ORIGINS: http://localhost:3500
       TRUSTED_PROXY_CIDRS: "172.16.0.0/12"
     depends_on:
       - mongo
