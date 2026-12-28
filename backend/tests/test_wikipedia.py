@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import MagicMock, patch
 
-from scraper.wikipedia import _image_url, _is_wide
+from scraper.wikipedia import _image_url, _is_wide, scrape_wikipedia
 
 
 class WidthTest(unittest.TestCase):
@@ -33,6 +34,31 @@ class ImageHostTest(unittest.TestCase):
         self.assertIsNone(_image_url("//en.wikipedia.org/static/icon.png"))
         self.assertIsNone(_image_url("/wiki/static/logo.png"))
         self.assertIsNone(_image_url(""))
+
+
+class SkipBadEntryTest(unittest.TestCase):
+    def test_bad_entry_skipped_next_loads(self):
+        """One entry that raises is skipped; the next entry still loads."""
+        html = """
+        <div class="mw-parser-output">
+          <h2>A</h2>
+          <h3>Bad Person</h3>
+          <p>This paragraph is long enough to be a description at all.</p>
+          <h3>Good Person</h3>
+          <p>This paragraph is long enough to be a description at all.</p>
+        </div>
+        """
+        resp = MagicMock(status_code=200, text=html)
+
+        with (
+            patch("scraper.wikipedia.requests.get", return_value=resp),
+            patch(
+                "scraper.wikipedia._article_url",
+                side_effect=[ValueError("malformed entry"), None],
+            ),
+        ):
+            people = scrape_wikipedia()
+        self.assertEqual([p["name"] for p in people], ["Good Person"])
 
 
 if __name__ == "__main__":
