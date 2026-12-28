@@ -18,6 +18,7 @@ from scraper.photos import (
 )
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files"
+WIKIMEDIA_UPLOAD = "https://upload.wikimedia.org/"
 
 
 def _fix_image_url(src: str) -> str | None:
@@ -31,6 +32,12 @@ def _fix_image_url(src: str) -> str | None:
     # Upscale thumbnail. Wikimedia only serves its standard widths.
     src = re.sub(r"/(\d+)px-", "/330px-", src)
     return src
+
+
+def _image_url(src: str) -> str | None:
+    """The HTTPS image URL, or None unless it is on Wikimedia's upload host."""
+    url = _fix_image_url(src)
+    return url if url and url.startswith(WIKIMEDIA_UPLOAD) else None
 
 
 def _clean_text(text: str) -> str:
@@ -163,9 +170,9 @@ def scrape_wikipedia() -> list[dict]:
                         if "wiki" in src.lower() or "upload" in src.lower():
                             width = img.get("width")
                             if width and int(width) > 50:
-                                photo_url = _fix_image_url(src)
+                                photo_url = _image_url(src)
                         elif not src.startswith("data:"):
-                            photo_url = _fix_image_url(src)
+                            photo_url = _image_url(src)
 
                 # Collect paragraph text
                 if sibling.name == "p":
