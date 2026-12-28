@@ -33,7 +33,9 @@ GitHub Actions builds both images on every push to `main` that touches `backend/
 - `ghcr.io/julian-heidt/evilblunts-backend:latest` (also tagged `sha-<short commit>`)
 - `ghcr.io/julian-heidt/evilblunts-frontend:latest` (also tagged `sha-<short commit>`)
 
-Pull requests that touch those paths build both images without pushing. Docs-only commits do not trigger a build. The `sha-` tags let you pin a deployment to a known-good build.
+Any change under those paths rebuilds and pushes both images, not only the one that changed. Pull requests that touch those paths build both images without pushing. Docs-only commits do not trigger a build.
+
+Builds queued on `main` can be superseded by a newer build, so a commit may have no `sha-` tag. Check that the tag exists in the registry before you pin a deployment to it. The `sha-` tags let you pin a deployment to a known-good build.
 
 The images are private. A Swarm that pulls them needs a registry login with a token that has the `read:packages` scope.
 
