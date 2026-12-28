@@ -68,10 +68,12 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
         by_name.setdefault(_normalize(c["name"]), []).append(c)
         jmail_by_slug[c["slug"]] = c
     jmail_by_name = {}
+    ambiguous = set()
     for norm, contacts in by_name.items():
         if len(contacts) == 1:
             jmail_by_name[norm] = contacts[0]
         else:
+            ambiguous.add(norm)
             print(
                 f"[merge] Skipping ambiguous jmail name '{norm}' "
                 f"({len(contacts)} contacts share it)"
@@ -103,8 +105,12 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
             norm = _normalize(name)
             jmail_match = jmail_by_name.get(norm)
 
-        # 4. Try fuzzy matching
-        if not jmail_match:
+        # 4. Try fuzzy matching, unless the name or its alias is ambiguous:
+        # a nearby name would then stand in for one of the contacts.
+        names = [_normalize(name)]
+        if name in ALIASES:
+            names.append(_normalize(ALIASES[name][0]))
+        if not jmail_match and not any(n in ambiguous for n in names):
             best_score = 0
             best_match = None
             norm = _normalize(name)
