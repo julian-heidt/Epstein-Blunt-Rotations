@@ -5,6 +5,7 @@ Run as: python -m scraper.run
 
 import os
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from urllib.parse import quote_plus
 
@@ -127,6 +128,32 @@ def backfill_credits(db):
         print(f"[WARN] Photo credit backfill failed: {e}", flush=True)
 
 
+PEOPLE_TMP = "people_seed_tmp"
+
+
+def replace_people(db, docs):
+    """Swap docs in as the people collection without dropping it first.
+
+    Duplicate or empty input is refused before anything changes. The new
+    collection is filled and indexed under a temporary name, then renamed
+    over the live one, so a failure part way leaves the live data in place.
+    """
+    if not docs:
+        raise ValueError("No people to seed")
+    slugs = Counter(d["slug"] for d in docs)
+    duplicates = sorted(s for s, n in slugs.items() if n > 1)
+    if duplicates:
+        raise ValueError(f"Duplicate slugs: {', '.join(duplicates)}")
+    tmp = db[PEOPLE_TMP]
+    tmp.drop()
+    tmp.insert_many(docs)
+    tmp.create_index("slug", unique=True)
+    tmp.create_index("has_photo")
+    tmp.create_index("section_letter")
+    tmp.rename("people", dropTarget=True)
+    return db["people"]
+
+
 def seed_database():
     """Run the full scrape + merge + insert pipeline."""
     print("=" * 60, flush=True)
@@ -190,12 +217,12 @@ def seed_database():
 
     # Step 4: Insert into MongoDB
     print("\n--- Step 4: Seeding MongoDB ---")
-    collection.drop()
-    if merged:
-        collection.insert_many(merged)
-        collection.create_index("slug", unique=True)
-        collection.create_index("has_photo")
-        collection.create_index("section_letter")
+    try:
+        collection = replace_people(db, merged)
+    except ValueError as e:
+        print(f"[FATAL] {e}. The live collection is unchanged.", flush=True)
+        client.close()
+        sys.exit(1)
 
     final_count = collection.count_documents({})
     with_photos = collection.count_documents({"has_photo": True})
