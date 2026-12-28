@@ -56,6 +56,15 @@ class FuzzyNameMatchTest(unittest.TestCase):
             self._count("Ana Maria Lopez", ["Ana Mara Lopez", "Ana Mar Lopez"])
         )
 
+    def test_shared_close_name_not_matched(self):
+        """A shared close name still counts toward uniqueness."""
+        self.assertIsNone(
+            self._count(
+                "Ana Maria Lopez",
+                ["Ana Mara Lopez", "Ana  Mara Lopez", "Ana Mar Lopez"],
+            )
+        )
+
     def test_one_close_name_still_matches(self):
         """A single contact with the same first and last word still merges."""
         self.assertEqual(self._count("Ana Maria Lopez", ["Ana Mara Lopez"]), 100)
