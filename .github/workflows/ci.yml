@@ -18,11 +18,12 @@ on:
 permissions: {}
 
 jobs:
+  # ci-standards v1.0.0 (tag, commit 7c1e00f2bb7decd69acebdd37c570ae08cbe5c42)
   baseline:
     if: ${{ github.event_name != 'pull_request_review' }}
     permissions:
       contents: read
-    uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@f07e12db8778e606725531d2d8006fb58674d416
+    uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@7c1e00f2bb7decd69acebdd37c570ae08cbe5c42
 
   tests:
     if: ${{ github.event_name != 'pull_request_review' }}
@@ -49,8 +50,11 @@ jobs:
       pull-requests: write
       checks: read
       statuses: read
-    uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@f07e12db8778e606725531d2d8006fb58674d416
-    secrets: inherit
+    uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@7c1e00f2bb7decd69acebdd37c570ae08cbe5c42
+    # The only secret ai-review declares at this SHA is OPENROUTER_CI_KEY
+    # (optional). GITHUB_TOKEN is provided automatically.
+    secrets:
+      OPENROUTER_CI_KEY: ${{ secrets.OPENROUTER_CI_KEY }}
 
   # GitHub starts no workflows for a merge made with GITHUB_TOKEN, so after
   # Julian approves, this waits for the merge and dispatches the repo's
@@ -62,6 +66,6 @@ jobs:
       actions: write
       pull-requests: read
       contents: read
-    uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@f07e12db8778e606725531d2d8006fb58674d416
+    uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@7c1e00f2bb7decd69acebdd37c570ae08cbe5c42
     with:
       dispatch: build.yml
