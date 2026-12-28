@@ -3,7 +3,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CSP_EXTRA = "base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none';"
+CSP_EXTRA = (
+    "base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none';"
+)
 
 
 class NginxConfigTest(unittest.TestCase):
