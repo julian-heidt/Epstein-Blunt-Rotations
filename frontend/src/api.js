@@ -49,7 +49,7 @@ export async function fetchRandomPeople(count = 5) {
 }
 
 export async function fetchPerson(slug) {
-  const res = await fetch(`${API_BASE}/people/${slug}`);
+  const res = await fetch(`${API_BASE}/people/${encodeURIComponent(slug)}`);
   if (!res.ok) throw new Error(`Failed to fetch person: ${res.status}`);
   return res.json();
 }
