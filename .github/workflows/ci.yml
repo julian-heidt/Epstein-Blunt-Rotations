@@ -14,24 +14,22 @@ on:
   pull_request_review:
     types: [submitted]
 
-permissions:
-  # write: the automerge job in ai-review.yml enables auto-merge.
-  contents: write
-  pull-requests: write
-  # write: post-merge-dispatch runs `gh workflow run`.
-  actions: write
-  checks: read
-  statuses: read
+# No permissions for the workflow as a whole. Each job grants what it needs.
+permissions: {}
 
 jobs:
   baseline:
     if: ${{ github.event_name != 'pull_request_review' }}
+    permissions:
+      contents: read
     uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@f07e12db8778e606725531d2d8006fb58674d416
 
   tests:
     if: ${{ github.event_name != 'pull_request_review' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,6 +43,12 @@ jobs:
   ai-review:
     needs: [baseline, tests]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    # write: the automerge job in ai-review.yml enables auto-merge.
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
     uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@f07e12db8778e606725531d2d8006fb58674d416
     secrets: inherit
 
@@ -53,6 +57,11 @@ jobs:
   # push-on-main workflows. Each one needs `workflow_dispatch:`.
   post-merge-dispatch:
     if: ${{ github.event_name == 'pull_request_review' }}
+    # write: post-merge-dispatch runs `gh workflow run`.
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: read
     uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@f07e12db8778e606725531d2d8006fb58674d416
     with:
       dispatch: build.yml
