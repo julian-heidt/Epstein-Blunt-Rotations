@@ -8,7 +8,7 @@
 
 ## Quick Start (Local)
 
-`docker-compose.yml` is a Swarm stack file. It has no `build:` keys, publishes no ports, expects the external `proxy-net` network and pulls private GHCR images, so `docker compose up` does not work with it. Run the three pieces directly:
+`docker-compose.yml` is a Swarm stack file. It has no `build:` keys, publishes no ports, expects the external `proxy-net` and `monitoring` networks and pulls private GHCR images, so `docker compose up` does not work with it. Run the three pieces directly:
 
 ```bash
 docker run -d --name ebr-mongo -p 127.0.0.1:27017:27017 mongo:7.0
@@ -59,7 +59,7 @@ export $(grep -v '^#' .env | xargs)
 docker stack deploy --with-registry-auth -c docker-compose.yml ebr
 ```
 
-### Via Git-based stack (Portainer or similar)
+### Via Git-based stack
 
 1. Merge to `main` and wait for the **Build** workflow to go green
 2. In your stack manager, create a new stack from a Git repository
