@@ -1,28 +1,20 @@
-# Docker Swarm stack file.
+# Docker Swarm stack file. It pulls the images that CI publishes to GHCR
+# (.github/workflows/build.yml):
+#   ghcr.io/julian-heidt/evilblunts-backend:latest
+#   ghcr.io/julian-heidt/evilblunts-frontend:latest
 #
-# Images are built and pushed by GitHub Actions (.github/workflows/build.yml)
-# on every push to main that touches backend/, frontend/ or the workflow:
-#   ghcr.io/julian-heidt/evilblunts-backend:latest   (also sha-<short commit>)
-#   ghcr.io/julian-heidt/evilblunts-frontend:latest  (also sha-<short commit>)
-#
-# Deploy by hand (the manager needs a GHCR login first, or
-# --with-registry-auth sends no credentials; docker login prompts for a
-# read:packages PAT, never in argv):
-#   docker login ghcr.io -u julian-heidt
-#   export MONGO_ROOT_USERNAME=... MONGO_ROOT_PASSWORD=... ALLOWED_ORIGINS=...
+# Deploy: log in to GHCR with a token that has read:packages, set
+# MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD and ALLOWED_ORIGINS, then run
 #   docker stack deploy --with-registry-auth -c docker-compose.yml ebr
 
 volumes:
   mongo_data:
     driver: local
-    # NFS is not supported for MongoDB data files — WiredTiger requires POSIX
-    # advisory file locking that NFS does not reliably provide, causing write
-    # failures while reads appear to work (served from WiredTiger cache).
-    # Using a plain local Docker volume. It exists only on the node where mongo
-    # has run. Mongo is pinned to the one node labelled ebr_mongo=true, which
-    # holds this volume (node.labels.ebr_mongo == true below). The avx == true
-    # constraint stays as well, so a missing label leaves the task pending
-    # instead of starting mongo on an empty volume.
+    # Data lives on a local Docker volume, which exists only on the node that
+    # has run mongo. Do not use NFS: WiredTiger needs POSIX file locking. The
+    # placement constraints below pin mongo to that node. Give that one node
+    # both labels, ebr_mongo=true and avx=true, since it needs a CPU with AVX.
+    # Without them the task stays pending instead of starting on an empty volume.
 
 networks:
   ebr-net:
