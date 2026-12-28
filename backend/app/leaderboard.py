@@ -4,7 +4,7 @@ import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pymongo.errors import DuplicateKeyError
 
 from app.database import get_db
@@ -207,8 +207,10 @@ async def get_leaderboard(
 @router.get("/rotations/{table_hash}", response_model=RotationDetail)
 async def get_rotation(
     table_hash: str,
-    voter_token: str | None = Query(
-        None, description="Voter token to check vote status"
+    x_voter_token: str | None = Header(
+        None,
+        alias="X-Voter-Token",
+        description="Voter token to check vote status",
     ),
 ):
     """Get a single rotation with optional vote status."""
@@ -221,11 +223,11 @@ async def get_rotation(
         raise HTTPException(status_code=404, detail="Rotation not found")
 
     user_vote = None
-    if voter_token:
+    if x_voter_token:
         vote_doc = await db.votes.find_one(
             {
                 "table_hash": table_hash,
-                "voter_token": voter_token,
+                "voter_token": x_voter_token,
             }
         )
         if vote_doc:
