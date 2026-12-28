@@ -5,6 +5,8 @@ from typing import Annotated
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app import leaderboard
+from app.models import RotationCreate
+from fastapi import HTTPException
 from pydantic import TypeAdapter, ValidationError
 
 
@@ -41,6 +43,34 @@ class VoterTokenHeaderTest(unittest.TestCase):
             {"table_hash": "h", "voter_token": "tok"}
         )
         self.assertEqual(out["user_vote"], 1)
+
+
+class TableHashTest(unittest.TestCase):
+    def test_hash_collision_raises(self):
+        """A saved row with other slugs under the same hash is refused."""
+        db = MagicMock()
+        db.rotations.find_one = AsyncMock(
+            return_value={"table_hash": "h", "slugs": ["x", "y", "z"]}
+        )
+        body = RotationCreate(slugs=["a", "b", "c"])
+        with (
+            patch.object(leaderboard, "get_db", return_value=db),
+            self.assertRaises(HTTPException) as caught,
+        ):
+            asyncio.run(leaderboard.save_rotation.__wrapped__(None, body))
+        self.assertEqual(caught.exception.status_code, 500)
+        db.rotations.insert_one.assert_not_called()
+
+    def test_matching_slugs_return_saved_row(self):
+        """A saved row with the same slugs is returned without its slugs."""
+        db = MagicMock()
+        db.rotations.find_one = AsyncMock(
+            return_value={"table_hash": "h", "slugs": ["a", "b", "c"], "people": []}
+        )
+        body = RotationCreate(slugs=["c", "a", "b"])
+        with patch.object(leaderboard, "get_db", return_value=db):
+            out = asyncio.run(leaderboard.save_rotation.__wrapped__(None, body))
+        self.assertEqual(out, {"table_hash": "h", "people": []})
 
 
 if __name__ == "__main__":

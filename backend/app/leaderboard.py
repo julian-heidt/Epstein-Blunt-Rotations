@@ -1,6 +1,7 @@
 """Leaderboard API routes — save rotations, vote, browse."""
 
 import hashlib
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -16,6 +17,8 @@ from app.models import (
     RotationSummary,
     VoteRequest,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
@@ -36,6 +39,23 @@ def _make_table_hash(slugs: list[str]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()[:12]
 
 
+async def _saved_row(db, table_hash: str, slugs: list[str]) -> dict | None:
+    """The saved row for this table, or None.
+
+    The hash is short, so a row can belong to a different set of people.
+    Its stored slugs are compared, and a mismatch is an error, not a reuse.
+    """
+    row = await db.rotations.find_one(
+        {"table_hash": table_hash}, {**ROTATION_PROJECTION, "slugs": 1}
+    )
+    if row is None:
+        return None
+    if row.pop("slugs", None) != sorted(slugs):
+        logger.error("table_hash collision on %s", table_hash)
+        raise HTTPException(status_code=500, detail="Saved table hash collision")
+    return row
+
+
 @router.post("/rotations", response_model=RotationSummary)
 @limiter.limit("10/minute")
 async def save_rotation(request: Request, body: RotationCreate):
@@ -49,9 +69,7 @@ async def save_rotation(request: Request, body: RotationCreate):
     table_hash = _make_table_hash(body.slugs)
 
     # Check if already exists
-    existing = await db.rotations.find_one(
-        {"table_hash": table_hash}, ROTATION_PROJECTION
-    )
+    existing = await _saved_row(db, table_hash, body.slugs)
     if existing:
         return existing
 
@@ -79,9 +97,7 @@ async def save_rotation(request: Request, body: RotationCreate):
         await db.rotations.insert_one(doc)
     except DuplicateKeyError:
         # A concurrent request saved the same table first; return that row.
-        existing = await db.rotations.find_one(
-            {"table_hash": table_hash}, ROTATION_PROJECTION
-        )
+        existing = await _saved_row(db, table_hash, body.slugs)
         if existing:
             return existing
         raise
