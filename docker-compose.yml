@@ -88,7 +88,7 @@ services:
       MONGO_DB: "evil_blunts"
       FORCE_RESEED: "false"
       PYTHONUNBUFFERED: "1"
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://evilblunts.org,http://localhost:3500}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://evilblunts.org}
       OTEL_SERVICE_NAME: evil-blunts-backend
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy-apps:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
