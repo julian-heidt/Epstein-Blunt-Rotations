@@ -60,13 +60,22 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
     Merge Wikipedia people with jmail contacts via fuzzy matching.
     Returns enriched list of person documents ready for MongoDB.
     """
-    # Build a lookup from jmail by normalized name and slug
-    jmail_by_name = {}
+    # Build a lookup from jmail by normalized name and slug. A normalized name
+    # shared by two contacts is ambiguous, so it is left out of name matching.
+    by_name: dict[str, list[dict]] = {}
     jmail_by_slug = {}
     for c in jmail_contacts:
-        norm = _normalize(c["name"])
-        jmail_by_name[norm] = c
+        by_name.setdefault(_normalize(c["name"]), []).append(c)
         jmail_by_slug[c["slug"]] = c
+    jmail_by_name = {}
+    for norm, contacts in by_name.items():
+        if len(contacts) == 1:
+            jmail_by_name[norm] = contacts[0]
+        else:
+            print(
+                f"[merge] Skipping ambiguous jmail name '{norm}' "
+                f"({len(contacts)} contacts share it)"
+            )
 
     merged = []
     matched_count = 0
