@@ -238,7 +238,12 @@ def add_missing_photos(people: list[dict]) -> None:
         match = articles.get(title_from_url(person["wikipedia_url"]))
         if match:
             resolved, qid, lead = match
-            file = image_file(person["name"], resolved, entities.get(qid, {}), lead)
+            try:
+                file = image_file(person["name"], resolved, entities.get(qid, {}), lead)
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                # A malformed entity loses its photo; the others still get theirs.
+                print(f"[photos] Skipping {person['name']}: {e}", flush=True)
+                continue
             if file:
                 files[person["name"]] = file
 

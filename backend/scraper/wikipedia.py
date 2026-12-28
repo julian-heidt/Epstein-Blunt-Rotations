@@ -153,35 +153,40 @@ def scrape_wikipedia() -> list[dict]:
             # person's own article when there is one.
             wikipedia_url = None
 
-            # Collect content between this h3 and the next heading
-            # Use the container (wrapper div or heading itself) for sibling traversal
-            container = _get_container(heading)
-            photo_url = None
-            description_parts = []
+            try:
+                # Collect content between this h3 and the next heading
+                # Use the container (wrapper div or heading itself) for sibling traversal
+                container = _get_container(heading)
+                photo_url = None
+                description_parts = []
 
-            sibling = container.find_next_sibling()
-            while sibling and not _is_heading_boundary(sibling):
-                # Look for images
-                if not photo_url:
-                    img = sibling.find("img") if hasattr(sibling, "find") else None
-                    if img:
-                        src = img.get("src", "")
-                        # Skip tiny icons and logos
-                        if "wiki" in src.lower() or "upload" in src.lower():
-                            width = img.get("width")
-                            if width and int(width) > 50:
+                sibling = container.find_next_sibling()
+                while sibling and not _is_heading_boundary(sibling):
+                    # Look for images
+                    if not photo_url:
+                        img = sibling.find("img") if hasattr(sibling, "find") else None
+                        if img:
+                            src = img.get("src", "")
+                            # Skip tiny icons and logos
+                            if "wiki" in src.lower() or "upload" in src.lower():
+                                width = img.get("width")
+                                if width and int(width) > 50:
+                                    photo_url = _image_url(src)
+                            elif not src.startswith("data:"):
                                 photo_url = _image_url(src)
-                        elif not src.startswith("data:"):
-                            photo_url = _image_url(src)
 
-                # Collect paragraph text
-                if sibling.name == "p":
-                    wikipedia_url = wikipedia_url or _article_url(sibling, name)
-                    text = _clean_text(sibling.get_text())
-                    if text:
-                        description_parts.append(text)
+                    # Collect paragraph text
+                    if sibling.name == "p":
+                        wikipedia_url = wikipedia_url or _article_url(sibling, name)
+                        text = _clean_text(sibling.get_text())
+                        if text:
+                            description_parts.append(text)
 
-                sibling = sibling.find_next_sibling()
+                    sibling = sibling.find_next_sibling()
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                # One malformed entry is skipped; the rest of the list still loads.
+                print(f"[wiki] Skipping entry '{name}': {e}", flush=True)
+                continue
 
             description = " ".join(description_parts)
 
