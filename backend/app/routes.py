@@ -1,8 +1,9 @@
 """API routes for the Evil Blunts backend."""
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, Request
 
 from app.database import get_db
+from app.limiter import limiter
 from app.models import HealthResponse, PersonDetail, PersonSummary
 
 router = APIRouter(prefix="/api")
@@ -43,7 +44,9 @@ async def health_check():
 
 
 @router.get("/people", response_model=list[PersonSummary])
+@limiter.limit("120/minute")
 async def list_people(
+    request: Request,
     has_photo: bool | None = Query(
         None, description="Filter to people with photos only"
     ),
@@ -67,7 +70,9 @@ async def list_people(
 
 
 @router.get("/people/random", response_model=list[PersonSummary])
+@limiter.limit("120/minute")
 async def random_people(
+    request: Request,
     count: int = Query(5, ge=1, le=20, description="Number of random people to return"),
 ):
     db = get_db()
@@ -80,7 +85,11 @@ async def random_people(
 
 
 @router.get("/people/{slug}", response_model=PersonDetail)
-async def get_person(slug: str = Path(..., max_length=80, pattern=r"^[a-z0-9\-]+$")):
+@limiter.limit("120/minute")
+async def get_person(
+    request: Request,
+    slug: str = Path(..., max_length=80, pattern=r"^[a-z0-9\-]+$"),
+):
     db = get_db()
     person = await db.people.find_one({"slug": slug}, DETAIL_PROJECTION)
     if not person:

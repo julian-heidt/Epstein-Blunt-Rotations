@@ -34,7 +34,9 @@ class VoterTokenHeaderTest(unittest.TestCase):
         db.rotations.find_one = AsyncMock(return_value={"table_hash": "h"})
         db.votes.find_one = AsyncMock(return_value={"vote": 1})
         with patch.object(leaderboard, "get_db", return_value=db):
-            out = asyncio.run(leaderboard.get_rotation("h", x_voter_token="tok"))
+            out = asyncio.run(
+                leaderboard.get_rotation.__wrapped__(None, "h", x_voter_token="tok")
+            )
         db.votes.find_one.assert_awaited_once_with(
             {"table_hash": "h", "voter_token": "tok"}
         )

@@ -161,7 +161,9 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
 
 
 @router.get("/leaderboard", response_model=LeaderboardResponse)
+@limiter.limit("120/minute")
 async def get_leaderboard(
+    request: Request,
     sort_by: Literal["score", "upvotes", "downvotes", "newest"] = Query("score"),
     seat_count: int | None = Query(
         None, ge=3, le=7, description="Filter by seat count"
@@ -205,7 +207,9 @@ async def get_leaderboard(
 
 
 @router.get("/rotations/{table_hash}", response_model=RotationDetail)
+@limiter.limit("120/minute")
 async def get_rotation(
+    request: Request,
     table_hash: str,
     x_voter_token: str | None = Header(
         None,
