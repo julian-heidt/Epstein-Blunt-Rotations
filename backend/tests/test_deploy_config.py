@@ -17,7 +17,7 @@ class NginxConfigTest(unittest.TestCase):
         self.assertIn("server_tokens off;", self.conf)
 
     def test_absolute_redirect_off(self):
-        """Redirects use the request scheme and host, not the listen port."""
+        """Redirects are relative, so the listen port never reaches Location."""
         self.assertIn("absolute_redirect off;", self.conf)
 
     def test_csp_extra_in_both_blocks(self):
