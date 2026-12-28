@@ -111,7 +111,15 @@ export default function Leaderboard({ onViewTable }) {
           <div
             key={rot.table_hash}
             className="leaderboard-row"
+            role="button"
+            tabIndex={0}
             onClick={() => onViewTable(rot)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onViewTable(rot);
+              }
+            }}
           >
             <span className="lb-rank">#{idx + 1}</span>
             <div className="lb-avatars">

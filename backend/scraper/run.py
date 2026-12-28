@@ -7,38 +7,15 @@ import os
 import sys
 from collections import Counter
 from datetime import UTC, datetime
-from urllib.parse import quote_plus
 
+from app.mongo_uri import build_mongo_uri as _build_mongo_uri
+from app.mongo_uri import db_name as _db_name
 from pymongo import MongoClient
-from pymongo.uri_parser import parse_uri
 
 from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
 from scraper.merge import _slugify, merge_data
 from scraper.photos import UNUSABLE, add_credits, file_from_url
 from scraper.wikipedia import scrape_wikipedia
-
-
-def _build_mongo_uri() -> str:
-    """Build MongoDB URI, URL-encoding credentials if provided separately."""
-    uri = os.environ.get("MONGO_URI")
-    if uri:
-        return uri
-    user = os.environ.get("MONGO_USERNAME", "")
-    password = os.environ.get("MONGO_PASSWORD", "")
-    host = os.environ.get("MONGO_HOST", "mongo:27017")
-    db = os.environ.get("MONGO_DB", "evil_blunts")
-    if user and password:
-        return f"mongodb://{quote_plus(user)}:{quote_plus(password)}@{host}/{db}?authSource=admin"
-    return f"mongodb://{host}/{db}"
-
-
-def _db_name(uri: str) -> str:
-    """Database name: MONGO_DB when set, else the database in the URI path."""
-    env_name = os.environ.get("MONGO_DB")
-    if env_name:
-        return env_name
-    return parse_uri(uri)["database"] or "evil_blunts"
-
 
 MONGO_URI = _build_mongo_uri()
 FORCE_RESEED = os.environ.get("FORCE_RESEED", "false").lower() == "true"

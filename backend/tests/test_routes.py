@@ -48,11 +48,20 @@ class CacheControlTest(unittest.TestCase):
             asyncio.run(routes.random_people.__wrapped__(None, response, 5))
         self.assertEqual(response.headers["cache-control"], "no-store")
 
-    def test_health_is_cacheable(self):
-        """GET /api/health is public for five minutes."""
+    def test_health_not_cached(self):
+        """GET /api/health is never cached, so a monitor sees live state."""
         response = Response()
         with patch.object(routes, "get_db", return_value=self._db()):
             asyncio.run(routes.health_check(response))
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
+    def test_person_detail_cacheable(self):
+        """GET /api/people/{slug} is public for five minutes."""
+        response = Response()
+        db = MagicMock()
+        db.people.find_one = AsyncMock(return_value={"slug": "a", "name": "A"})
+        with patch.object(routes, "get_db", return_value=db):
+            asyncio.run(routes.get_person.__wrapped__(None, response, "a"))
         self.assertEqual(response.headers["cache-control"], "public, max-age=300")
 
 

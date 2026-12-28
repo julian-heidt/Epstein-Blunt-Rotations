@@ -5,7 +5,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pymongo.errors import DuplicateKeyError
 
 from app.database import get_db
@@ -199,6 +199,7 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
 @limiter.limit("120/minute")
 async def get_leaderboard(
     request: Request,
+    response: Response,
     sort_by: Literal["score", "upvotes", "downvotes", "newest"] = Query("score"),
     seat_count: int | None = Query(
         None, ge=3, le=7, description="Filter by seat count"
@@ -207,6 +208,8 @@ async def get_leaderboard(
     limit: int = Query(20, ge=1, le=100),
 ):
     """Paginated, filterable, sortable leaderboard."""
+    # Votes change these numbers, so the list is never cached.
+    response.headers["Cache-Control"] = "no-store"
     db = get_db()
 
     query = {}
@@ -245,6 +248,7 @@ async def get_leaderboard(
 @limiter.limit("120/minute")
 async def get_rotation(
     request: Request,
+    response: Response,
     table_hash: str,
     x_voter_token: str | None = Header(
         None,
@@ -255,6 +259,8 @@ async def get_rotation(
     ),
 ):
     """Get a single rotation with optional vote status."""
+    # The vote status is per voter, so the response is never shared by a cache.
+    response.headers["Cache-Control"] = "no-store"
     db = get_db()
 
     rotation = await db.rotations.find_one(
