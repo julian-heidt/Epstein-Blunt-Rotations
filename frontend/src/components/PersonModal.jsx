@@ -61,9 +61,15 @@ export default function PersonModal({ person, onClose }) {
 
         {credit && (
           <p className="modal-credit">
-            <a href={credit.url} target="_blank" rel="noreferrer">
-              Photo: {credit.author}, {credit.license}
-            </a>
+            {credit.url?.startsWith("https://commons.wikimedia.org/") ? (
+              <a href={credit.url} target="_blank" rel="noreferrer">
+                Photo: {credit.author}, {credit.license}
+              </a>
+            ) : (
+              <>
+                Photo: {credit.author}, {credit.license}
+              </>
+            )}
           </p>
         )}
 

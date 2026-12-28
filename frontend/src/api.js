@@ -49,7 +49,7 @@ export async function fetchRandomPeople(count = 5) {
 }
 
 export async function fetchPerson(slug) {
-  const res = await fetch(`${API_BASE}/people/${slug}`);
+  const res = await fetch(`${API_BASE}/people/${encodeURIComponent(slug)}`);
   if (!res.ok) throw new Error(`Failed to fetch person: ${res.status}`);
   return res.json();
 }
@@ -100,9 +100,9 @@ export async function fetchLeaderboard({
 }
 
 export async function fetchRotation(tableHash, voterToken = null) {
-  let url = `${API_BASE}/rotations/${tableHash}`;
-  if (voterToken) url += `?voter_token=${voterToken}`;
-  const res = await fetch(url);
+  const url = `${API_BASE}/rotations/${tableHash}`;
+  const headers = voterToken ? { "X-Voter-Token": voterToken } : {};
+  const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`Failed to fetch rotation: ${res.status}`);
   return res.json();
 }

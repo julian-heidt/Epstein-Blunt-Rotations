@@ -18,6 +18,7 @@ from scraper.photos import (
 )
 
 WIKI_URL = "https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files"
+WIKIMEDIA_UPLOAD = "https://upload.wikimedia.org/"
 
 
 def _fix_image_url(src: str) -> str | None:
@@ -31,6 +32,24 @@ def _fix_image_url(src: str) -> str | None:
     # Upscale thumbnail. Wikimedia only serves its standard widths.
     src = re.sub(r"/(\d+)px-", "/330px-", src)
     return src
+
+
+def _is_wide(width) -> bool:
+    """True when the HTML width attribute is a number above 50 px.
+
+    A missing or non-numeric width is not wide: the image is skipped, the
+    person and their text are kept.
+    """
+    try:
+        return int(width) > 50
+    except (TypeError, ValueError):
+        return False
+
+
+def _image_url(src: str) -> str | None:
+    """The HTTPS image URL, or None unless it is on Wikimedia's upload host."""
+    url = _fix_image_url(src)
+    return url if url and url.startswith(WIKIMEDIA_UPLOAD) else None
 
 
 def _clean_text(text: str) -> str:
@@ -146,35 +165,39 @@ def scrape_wikipedia() -> list[dict]:
             # person's own article when there is one.
             wikipedia_url = None
 
-            # Collect content between this h3 and the next heading
-            # Use the container (wrapper div or heading itself) for sibling traversal
-            container = _get_container(heading)
-            photo_url = None
-            description_parts = []
+            try:
+                # Collect content between this h3 and the next heading
+                # Use the container (wrapper div or heading itself) for sibling traversal
+                container = _get_container(heading)
+                photo_url = None
+                description_parts = []
 
-            sibling = container.find_next_sibling()
-            while sibling and not _is_heading_boundary(sibling):
-                # Look for images
-                if not photo_url:
-                    img = sibling.find("img") if hasattr(sibling, "find") else None
-                    if img:
-                        src = img.get("src", "")
-                        # Skip tiny icons and logos
-                        if "wiki" in src.lower() or "upload" in src.lower():
-                            width = img.get("width")
-                            if width and int(width) > 50:
-                                photo_url = _fix_image_url(src)
-                        elif not src.startswith("data:"):
-                            photo_url = _fix_image_url(src)
+                sibling = container.find_next_sibling()
+                while sibling and not _is_heading_boundary(sibling):
+                    # Look for images
+                    if not photo_url:
+                        img = sibling.find("img") if hasattr(sibling, "find") else None
+                        if img:
+                            src = img.get("src", "")
+                            # Skip tiny icons and logos
+                            if "wiki" in src.lower() or "upload" in src.lower():
+                                if _is_wide(img.get("width")):
+                                    photo_url = _image_url(src)
+                            elif not src.startswith("data:"):
+                                photo_url = _image_url(src)
 
-                # Collect paragraph text
-                if sibling.name == "p":
-                    wikipedia_url = wikipedia_url or _article_url(sibling, name)
-                    text = _clean_text(sibling.get_text())
-                    if text:
-                        description_parts.append(text)
+                    # Collect paragraph text
+                    if sibling.name == "p":
+                        wikipedia_url = wikipedia_url or _article_url(sibling, name)
+                        text = _clean_text(sibling.get_text())
+                        if text:
+                            description_parts.append(text)
 
-                sibling = sibling.find_next_sibling()
+                    sibling = sibling.find_next_sibling()
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                # One malformed entry is skipped; the rest of the list still loads.
+                print(f"[wiki] Skipping entry '{name}': {e}", flush=True)
+                continue
 
             description = " ".join(description_parts)
 

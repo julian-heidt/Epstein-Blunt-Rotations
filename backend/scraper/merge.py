@@ -8,6 +8,9 @@ import re
 
 from thefuzz import fuzz
 
+# Fuzzy name matches need at least this token-sort score (0-100).
+FUZZY_MIN_SCORE = 90
+
 # Hardcoded aliases for known mismatches between the two sources
 ALIASES = {
     "Andrew Mountbatten-Windsor": ["Prince Andrew", "prince-andrew"],
@@ -55,18 +58,51 @@ def _normalize(name: str) -> str:
     return n
 
 
+def _fuzzy_match(norm: str, candidates: dict[str, list[dict]]) -> dict | None:
+    """Return the one contact whose name is close to norm, or None.
+
+    The first and last words must match exactly, so a near first name (Jane,
+    Janet) or a near surname (Smith, Smyth) never stands in for another
+    person. Several close contacts are ambiguous, so none is chosen. Contacts
+    that share a name count too, so a shared name is never the lone match.
+    """
+    words = norm.split()
+    if not words:
+        return None
+    first, last = words[0], words[-1]
+    close = []
+    for jname, contacts in candidates.items():
+        jwords = jname.split()
+        if not jwords or jwords[0] != first or jwords[-1] != last:
+            continue
+        if fuzz.token_sort_ratio(norm, jname) >= FUZZY_MIN_SCORE:
+            close.extend(contacts)
+    return close[0] if len(close) == 1 else None
+
+
 def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict]:
     """
     Merge Wikipedia people with jmail contacts via fuzzy matching.
     Returns enriched list of person documents ready for MongoDB.
     """
-    # Build a lookup from jmail by normalized name and slug
-    jmail_by_name = {}
+    # Build a lookup from jmail by normalized name and slug. A normalized name
+    # shared by two contacts is ambiguous, so it is left out of name matching.
+    by_name: dict[str, list[dict]] = {}
     jmail_by_slug = {}
     for c in jmail_contacts:
-        norm = _normalize(c["name"])
-        jmail_by_name[norm] = c
+        by_name.setdefault(_normalize(c["name"]), []).append(c)
         jmail_by_slug[c["slug"]] = c
+    jmail_by_name = {}
+    ambiguous = set()
+    for norm, contacts in by_name.items():
+        if len(contacts) == 1:
+            jmail_by_name[norm] = contacts[0]
+        else:
+            ambiguous.add(norm)
+            print(
+                f"[merge] Skipping ambiguous jmail name '{norm}' "
+                f"({len(contacts)} contacts share it)"
+            )
 
     merged = []
     matched_count = 0
@@ -94,18 +130,13 @@ def merge_data(wiki_people: list[dict], jmail_contacts: list[dict]) -> list[dict
             norm = _normalize(name)
             jmail_match = jmail_by_name.get(norm)
 
-        # 4. Try fuzzy matching
-        if not jmail_match:
-            best_score = 0
-            best_match = None
-            norm = _normalize(name)
-            for jname, jcontact in jmail_by_name.items():
-                score = fuzz.token_sort_ratio(norm, jname)
-                if score > best_score:
-                    best_score = score
-                    best_match = jcontact
-            if best_score >= 82:
-                jmail_match = best_match
+        # 4. Try fuzzy matching, unless the name or its alias is ambiguous:
+        # a nearby name would then stand in for one of the contacts.
+        names = [_normalize(name)]
+        if name in ALIASES:
+            names.append(_normalize(ALIASES[name][0]))
+        if not jmail_match and not any(n in ambiguous for n in names):
+            jmail_match = _fuzzy_match(_normalize(name), by_name)
 
         # Build merged document
         doc = {

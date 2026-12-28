@@ -1,10 +1,11 @@
 """Leaderboard API routes — save rotations, vote, browse."""
 
 import hashlib
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pymongo.errors import DuplicateKeyError
 
 from app.database import get_db
@@ -16,6 +17,8 @@ from app.models import (
     RotationSummary,
     VoteRequest,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
@@ -36,6 +39,25 @@ def _make_table_hash(slugs: list[str]) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()[:12]
 
 
+async def _saved_row(db, table_hash: str, slugs: list[str]) -> dict | None:
+    """The saved row for this table, or None.
+
+    The hash is short, so a row can belong to a different set of people.
+    Its stored slugs are compared, and a mismatch is an error, not a reuse.
+    Rows saved before slugs were stored have no slugs and are reused as before.
+    """
+    row = await db.rotations.find_one(
+        {"table_hash": table_hash}, {**ROTATION_PROJECTION, "slugs": 1}
+    )
+    if row is None:
+        return None
+    stored = row.pop("slugs", None)
+    if stored is not None and stored != sorted(slugs):
+        logger.error("table_hash collision on %s", table_hash)
+        raise HTTPException(status_code=500, detail="Saved table hash collision")
+    return row
+
+
 @router.post("/rotations", response_model=RotationSummary)
 @limiter.limit("10/minute")
 async def save_rotation(request: Request, body: RotationCreate):
@@ -49,9 +71,7 @@ async def save_rotation(request: Request, body: RotationCreate):
     table_hash = _make_table_hash(body.slugs)
 
     # Check if already exists
-    existing = await db.rotations.find_one(
-        {"table_hash": table_hash}, ROTATION_PROJECTION
-    )
+    existing = await _saved_row(db, table_hash, body.slugs)
     if existing:
         return existing
 
@@ -79,9 +99,7 @@ async def save_rotation(request: Request, body: RotationCreate):
         await db.rotations.insert_one(doc)
     except DuplicateKeyError:
         # A concurrent request saved the same table first; return that row.
-        existing = await db.rotations.find_one(
-            {"table_hash": table_hash}, ROTATION_PROJECTION
-        )
+        existing = await _saved_row(db, table_hash, body.slugs)
         if existing:
             return existing
         raise
@@ -94,6 +112,18 @@ async def save_rotation(request: Request, body: RotationCreate):
         "downvotes": 0,
         "score": 0,
     }
+
+
+async def _undo_count(db, table_hash: str, inc_fields: dict) -> None:
+    """Reverse a rotation count change after its vote failed to save.
+
+    A failure here is logged, not raised, so the original error still reaches the caller.
+    """
+    undo = {k: -v for k, v in inc_fields.items()}
+    try:
+        await db.rotations.update_one({"table_hash": table_hash}, {"$inc": undo})
+    except Exception:
+        logger.exception("could not undo vote count on %s", table_hash)
 
 
 @router.post("/rotations/{table_hash}/vote", response_model=RotationDetail)
@@ -124,6 +154,19 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
             detail="You already voted on this table today. Come back tomorrow.",
         )
 
+    # Count the vote first. If the vote insert then fails, the count is undone,
+    # so a failed vote never leaves a count without a vote record.
+    inc_fields = {"score": body.vote}
+    if body.vote == 1:
+        inc_fields["upvotes"] = 1
+    else:
+        inc_fields["downvotes"] = 1
+
+    await db.rotations.update_one(
+        {"table_hash": table_hash},
+        {"$inc": inc_fields},
+    )
+
     # Insert vote with 24h TTL
     vote_doc = {
         "table_hash": table_hash,
@@ -136,22 +179,14 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
         await db.votes.insert_one(vote_doc)
     except DuplicateKeyError:
         # A concurrent request with the same voter_token got in first.
+        await _undo_count(db, table_hash, inc_fields)
         raise HTTPException(
             status_code=409,
             detail="You already voted on this table today. Come back tomorrow.",
         )
-
-    # Atomically update rotation counts
-    inc_fields = {"score": body.vote}
-    if body.vote == 1:
-        inc_fields["upvotes"] = 1
-    else:
-        inc_fields["downvotes"] = 1
-
-    await db.rotations.update_one(
-        {"table_hash": table_hash},
-        {"$inc": inc_fields},
-    )
+    except Exception:
+        await _undo_count(db, table_hash, inc_fields)
+        raise
 
     # Return updated rotation with user's vote
     updated = await db.rotations.find_one(
@@ -161,7 +196,10 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
 
 
 @router.get("/leaderboard", response_model=LeaderboardResponse)
+@limiter.limit("120/minute")
 async def get_leaderboard(
+    request: Request,
+    response: Response,
     sort_by: Literal["score", "upvotes", "downvotes", "newest"] = Query("score"),
     seat_count: int | None = Query(
         None, ge=3, le=7, description="Filter by seat count"
@@ -170,6 +208,8 @@ async def get_leaderboard(
     limit: int = Query(20, ge=1, le=100),
 ):
     """Paginated, filterable, sortable leaderboard."""
+    # Votes change these numbers, so the list is never cached.
+    response.headers["Cache-Control"] = "no-store"
     db = get_db()
 
     query = {}
@@ -205,13 +245,22 @@ async def get_leaderboard(
 
 
 @router.get("/rotations/{table_hash}", response_model=RotationDetail)
+@limiter.limit("120/minute")
 async def get_rotation(
+    request: Request,
+    response: Response,
     table_hash: str,
-    voter_token: str | None = Query(
-        None, description="Voter token to check vote status"
+    x_voter_token: str | None = Header(
+        None,
+        alias="X-Voter-Token",
+        max_length=100,
+        pattern=r"^[0-9a-f\-]+$",
+        description="Voter token to check vote status",
     ),
 ):
     """Get a single rotation with optional vote status."""
+    # The vote status is per voter, so the response is never shared by a cache.
+    response.headers["Cache-Control"] = "no-store"
     db = get_db()
 
     rotation = await db.rotations.find_one(
@@ -221,11 +270,11 @@ async def get_rotation(
         raise HTTPException(status_code=404, detail="Rotation not found")
 
     user_vote = None
-    if voter_token:
+    if x_voter_token:
         vote_doc = await db.votes.find_one(
             {
                 "table_hash": table_hash,
-                "voter_token": voter_token,
+                "voter_token": x_voter_token,
             }
         )
         if vote_doc:

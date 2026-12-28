@@ -13,9 +13,8 @@ import os
 from slowapi import Limiter
 from starlette.requests import Request
 
-# Docker's default Swarm overlay pool. The frontend container reaches the
-# backend over ebr-net, an overlay network. Comma-separated CIDRs. An invalid
-# value stops the backend at startup. An empty value trusts nothing.
+# Default 10.0.0.0/8 (Docker's default overlay pool). Comma-separated CIDRs. An
+# invalid value stops the backend at startup. An empty value trusts nothing.
 _raw_cidrs = os.environ.get("TRUSTED_PROXY_CIDRS", "10.0.0.0/8")
 TRUSTED_PROXY_NETWORKS = [
     ipaddress.ip_network(c.strip(), strict=False)
