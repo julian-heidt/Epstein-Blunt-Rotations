@@ -14,24 +14,23 @@ on:
   pull_request_review:
     types: [submitted]
 
-permissions:
-  # write: the automerge job in ai-review.yml enables auto-merge.
-  contents: write
-  pull-requests: write
-  # write: post-merge-dispatch runs `gh workflow run`.
-  actions: write
-  checks: read
-  statuses: read
+# No permissions for the workflow as a whole. Each job grants what it needs.
+permissions: {}
 
 jobs:
+  # ci-standards v1.0.0 (tag, commit 7c1e00f2bb7decd69acebdd37c570ae08cbe5c42)
   baseline:
     if: ${{ github.event_name != 'pull_request_review' }}
-    uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@main
+    permissions:
+      contents: read
+    uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@7c1e00f2bb7decd69acebdd37c570ae08cbe5c42
 
   tests:
     if: ${{ github.event_name != 'pull_request_review' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,20 +38,34 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.15"
-      - run: pip install -r backend/requirements.txt pytest
+      - run: pip install -r backend/requirements.txt pytest==9.2.0
       - run: pytest backend/tests
 
   ai-review:
     needs: [baseline, tests]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-    uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@main
-    secrets: inherit
+    # write: the automerge job in ai-review.yml enables auto-merge.
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@7c1e00f2bb7decd69acebdd37c570ae08cbe5c42
+    # The only secret ai-review declares at this SHA is OPENROUTER_CI_KEY
+    # (optional). GITHUB_TOKEN is provided automatically.
+    secrets:
+      OPENROUTER_CI_KEY: ${{ secrets.OPENROUTER_CI_KEY }}
 
   # GitHub starts no workflows for a merge made with GITHUB_TOKEN, so after
   # Julian approves, this waits for the merge and dispatches the repo's
   # push-on-main workflows. Each one needs `workflow_dispatch:`.
   post-merge-dispatch:
     if: ${{ github.event_name == 'pull_request_review' }}
-    uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@main
+    # write: post-merge-dispatch runs `gh workflow run`.
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: read
+    uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@7c1e00f2bb7decd69acebdd37c570ae08cbe5c42
     with:
       dispatch: build.yml
