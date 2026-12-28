@@ -12,9 +12,9 @@ volumes:
     driver: local
     # Data lives on a local Docker volume, which exists only on the node that
     # has run mongo. Do not use NFS: WiredTiger needs POSIX file locking. The
-    # placement constraints below pin mongo to that node. Label it
-    # ebr_mongo=true and an AVX host avx=true. Without the labels the task
-    # stays pending instead of starting on an empty volume.
+    # placement constraints below pin mongo to that node. Give that one node
+    # both labels, ebr_mongo=true and avx=true, since it needs a CPU with AVX.
+    # Without them the task stays pending instead of starting on an empty volume.
 
 networks:
   ebr-net:
