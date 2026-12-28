@@ -44,13 +44,15 @@ async def _saved_row(db, table_hash: str, slugs: list[str]) -> dict | None:
 
     The hash is short, so a row can belong to a different set of people.
     Its stored slugs are compared, and a mismatch is an error, not a reuse.
+    Rows saved before slugs were stored have no slugs and are reused as before.
     """
     row = await db.rotations.find_one(
         {"table_hash": table_hash}, {**ROTATION_PROJECTION, "slugs": 1}
     )
     if row is None:
         return None
-    if row.pop("slugs", None) != sorted(slugs):
+    stored = row.pop("slugs", None)
+    if stored is not None and stored != sorted(slugs):
         logger.error("table_hash collision on %s", table_hash)
         raise HTTPException(status_code=500, detail="Saved table hash collision")
     return row
