@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from urllib.parse import quote_plus
 
 from pymongo import MongoClient
+from pymongo.uri_parser import parse_uri
 
 from scraper.jmail import JMAIL_FALLBACK, scrape_jmail
 from scraper.merge import _slugify, merge_data
@@ -29,6 +30,14 @@ def _build_mongo_uri() -> str:
     if user and password:
         return f"mongodb://{quote_plus(user)}:{quote_plus(password)}@{host}/{db}?authSource=admin"
     return f"mongodb://{host}/{db}"
+
+
+def _db_name(uri: str) -> str:
+    """Database name: MONGO_DB when set, else the database in the URI path."""
+    env_name = os.environ.get("MONGO_DB")
+    if env_name:
+        return env_name
+    return parse_uri(uri)["database"] or "evil_blunts"
 
 
 MONGO_URI = _build_mongo_uri()
@@ -162,8 +171,7 @@ def seed_database():
 
     # Connect to MongoDB
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=10000)
-    db_name = MONGO_URI.rsplit("/", 1)[-1].split("?")[0]
-    db = client[db_name]
+    db = client[_db_name(MONGO_URI)]
     collection = db["people"]
 
     # Check if already seeded

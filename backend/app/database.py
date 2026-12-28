@@ -4,6 +4,7 @@ import os
 from urllib.parse import quote_plus
 
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.uri_parser import parse_uri
 
 
 def _build_mongo_uri() -> str:
@@ -20,6 +21,14 @@ def _build_mongo_uri() -> str:
     return f"mongodb://{host}/{db}"
 
 
+def _db_name(uri: str) -> str:
+    """Database name: MONGO_DB when set, else the database in the URI path."""
+    env_name = os.environ.get("MONGO_DB")
+    if env_name:
+        return env_name
+    return parse_uri(uri)["database"] or "evil_blunts"
+
+
 MONGO_URI = _build_mongo_uri()
 
 _client = None
@@ -30,8 +39,7 @@ def get_db():
     global _client, _db
     if _db is None:
         _client = AsyncIOMotorClient(MONGO_URI)
-        db_name = MONGO_URI.rsplit("/", 1)[-1].split("?")[0]
-        _db = _client[db_name]
+        _db = _client[_db_name(MONGO_URI)]
     return _db
 
 
