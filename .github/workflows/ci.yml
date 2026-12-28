@@ -26,7 +26,7 @@ permissions:
 jobs:
   baseline:
     if: ${{ github.event_name != 'pull_request_review' }}
-    uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@main
+    uses: julian-heidt/ci-standards/.github/workflows/baseline.yml@f07e12db8778e606725531d2d8006fb58674d416
 
   tests:
     if: ${{ github.event_name != 'pull_request_review' }}
@@ -45,7 +45,7 @@ jobs:
   ai-review:
     needs: [baseline, tests]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-    uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@main
+    uses: julian-heidt/ci-standards/.github/workflows/ai-review.yml@f07e12db8778e606725531d2d8006fb58674d416
     secrets: inherit
 
   # GitHub starts no workflows for a merge made with GITHUB_TOKEN, so after
@@ -53,6 +53,6 @@ jobs:
   # push-on-main workflows. Each one needs `workflow_dispatch:`.
   post-merge-dispatch:
     if: ${{ github.event_name == 'pull_request_review' }}
-    uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@main
+    uses: julian-heidt/ci-standards/.github/workflows/post-merge-dispatch.yml@f07e12db8778e606725531d2d8006fb58674d416
     with:
       dispatch: build.yml
