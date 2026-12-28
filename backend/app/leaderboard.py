@@ -210,6 +210,8 @@ async def get_rotation(
     x_voter_token: str | None = Header(
         None,
         alias="X-Voter-Token",
+        max_length=100,
+        pattern=r"^[0-9a-f\-]+$",
         description="Voter token to check vote status",
     ),
 ):

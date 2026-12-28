@@ -1,9 +1,11 @@
 import asyncio
 import inspect
 import unittest
+from typing import Annotated
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app import leaderboard
+from pydantic import TypeAdapter, ValidationError
 
 
 class VoterTokenHeaderTest(unittest.TestCase):
@@ -11,6 +13,20 @@ class VoterTokenHeaderTest(unittest.TestCase):
         """The voter token parameter is bound to the X-Voter-Token header."""
         param = inspect.signature(leaderboard.get_rotation).parameters["x_voter_token"]
         self.assertEqual(param.default.alias, "X-Voter-Token")
+
+    def test_header_token_length_and_pattern_capped(self):
+        """The header token rejects over-long and non-hex values, like VoteRequest."""
+        field = (
+            inspect.signature(leaderboard.get_rotation)
+            .parameters["x_voter_token"]
+            .default
+        )
+        adapter = TypeAdapter(Annotated[str, *field.metadata])
+        adapter.validate_python("a" * 36)
+        with self.assertRaises(ValidationError):
+            adapter.validate_python("a" * 101)
+        with self.assertRaises(ValidationError):
+            adapter.validate_python("GHIJ-not-hex")
 
     def test_vote_status_uses_header_token(self):
         """The header value is the voter_token used to look up the vote."""
