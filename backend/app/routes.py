@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Path, Query, Request
+from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
 
 from app.database import get_db
 from app.limiter import limiter
@@ -14,6 +14,10 @@ router = APIRouter(prefix="/api")
 
 # Upper bound on rows returned by GET /api/people. Exceeding it logs a warning.
 PEOPLE_CAP = 1000
+
+# Cache-Control values. Public list data may be cached briefly; random picks never are.
+PUBLIC_CACHE = "public, max-age=300"
+NO_STORE = "no-store"
 
 # Fields to exclude from list responses (keep it lean)
 SUMMARY_PROJECTION = {
@@ -44,7 +48,8 @@ DETAIL_PROJECTION = {
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check():
+async def health_check(response: Response):
+    response.headers["Cache-Control"] = PUBLIC_CACHE
     db = get_db()
     count = await db.people.count_documents({})
     return {"status": "ok", "people_count": count}
@@ -54,6 +59,7 @@ async def health_check():
 @limiter.limit("120/minute")
 async def list_people(
     request: Request,
+    response: Response,
     has_photo: bool | None = Query(
         None, description="Filter to people with photos only"
     ),
@@ -64,6 +70,7 @@ async def list_people(
         description="Filter by section letter (A-Z)",
     ),
 ):
+    response.headers["Cache-Control"] = PUBLIC_CACHE
     db = get_db()
     query = {}
     if has_photo is not None:
@@ -88,8 +95,10 @@ async def list_people(
 @limiter.limit("120/minute")
 async def random_people(
     request: Request,
+    response: Response,
     count: int = Query(5, ge=1, le=20, description="Number of random people to return"),
 ):
+    response.headers["Cache-Control"] = NO_STORE
     db = get_db()
     pipeline = [
         {"$sample": {"size": count}},
