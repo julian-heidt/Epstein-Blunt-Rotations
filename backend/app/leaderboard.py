@@ -112,6 +112,18 @@ async def save_rotation(request: Request, body: RotationCreate):
     }
 
 
+async def _undo_count(db, table_hash: str, inc_fields: dict) -> None:
+    """Reverse a rotation count change after its vote failed to save.
+
+    A failure here is logged, not raised, so the original error still reaches the caller.
+    """
+    undo = {k: -v for k, v in inc_fields.items()}
+    try:
+        await db.rotations.update_one({"table_hash": table_hash}, {"$inc": undo})
+    except Exception:
+        logger.exception("could not undo vote count on %s", table_hash)
+
+
 @router.post("/rotations/{table_hash}/vote", response_model=RotationDetail)
 @limiter.limit("5/minute")
 async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
@@ -140,6 +152,19 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
             detail="You already voted on this table today. Come back tomorrow.",
         )
 
+    # Count the vote first. If the vote insert then fails, the count is undone,
+    # so a failed vote never leaves a count without a vote record.
+    inc_fields = {"score": body.vote}
+    if body.vote == 1:
+        inc_fields["upvotes"] = 1
+    else:
+        inc_fields["downvotes"] = 1
+
+    await db.rotations.update_one(
+        {"table_hash": table_hash},
+        {"$inc": inc_fields},
+    )
+
     # Insert vote with 24h TTL
     vote_doc = {
         "table_hash": table_hash,
@@ -152,22 +177,14 @@ async def vote_rotation(request: Request, table_hash: str, body: VoteRequest):
         await db.votes.insert_one(vote_doc)
     except DuplicateKeyError:
         # A concurrent request with the same voter_token got in first.
+        await _undo_count(db, table_hash, inc_fields)
         raise HTTPException(
             status_code=409,
             detail="You already voted on this table today. Come back tomorrow.",
         )
-
-    # Atomically update rotation counts
-    inc_fields = {"score": body.vote}
-    if body.vote == 1:
-        inc_fields["upvotes"] = 1
-    else:
-        inc_fields["downvotes"] = 1
-
-    await db.rotations.update_one(
-        {"table_hash": table_hash},
-        {"$inc": inc_fields},
-    )
+    except Exception:
+        await _undo_count(db, table_hash, inc_fields)
+        raise
 
     # Return updated rotation with user's vote
     updated = await db.rotations.find_one(

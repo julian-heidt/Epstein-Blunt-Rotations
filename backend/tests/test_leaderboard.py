@@ -2,12 +2,13 @@ import asyncio
 import inspect
 import unittest
 from typing import Annotated
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 from app import leaderboard
-from app.models import RotationCreate
+from app.models import RotationCreate, VoteRequest
 from fastapi import HTTPException
 from pydantic import TypeAdapter, ValidationError
+from pymongo.errors import DuplicateKeyError
 
 
 class VoterTokenHeaderTest(unittest.TestCase):
@@ -71,6 +72,47 @@ class TableHashTest(unittest.TestCase):
         with patch.object(leaderboard, "get_db", return_value=db):
             out = asyncio.run(leaderboard.save_rotation.__wrapped__(None, body))
         self.assertEqual(out, {"table_hash": "h", "people": []})
+
+
+class VoteCountTest(unittest.TestCase):
+    def _db(self, insert_error=None):
+        db = MagicMock()
+        db.rotations.find_one = AsyncMock(
+            side_effect=[{"table_hash": "h"}, {"table_hash": "h", "score": 0}]
+        )
+        db.rotations.update_one = AsyncMock()
+        db.votes.find_one = AsyncMock(return_value=None)
+        db.votes.insert_one = AsyncMock(side_effect=insert_error)
+        return db
+
+    def test_failed_insert_undoes_count(self):
+        """A duplicate vote insert reverses the count and still returns 409."""
+        db = self._db(insert_error=DuplicateKeyError("dup"))
+        body = VoteRequest(vote=1, voter_token="a" * 36)
+        with (
+            patch.object(leaderboard, "get_db", return_value=db),
+            self.assertRaises(HTTPException) as caught,
+        ):
+            asyncio.run(leaderboard.vote_rotation.__wrapped__(None, "h", body))
+        self.assertEqual(caught.exception.status_code, 409)
+        self.assertEqual(
+            db.rotations.update_one.await_args_list,
+            [
+                call({"table_hash": "h"}, {"$inc": {"score": 1, "upvotes": 1}}),
+                call({"table_hash": "h"}, {"$inc": {"score": -1, "upvotes": -1}}),
+            ],
+        )
+
+    def test_successful_vote_counts_once(self):
+        """A vote that saves is counted once, before the vote record is written."""
+        db = self._db()
+        body = VoteRequest(vote=-1, voter_token="a" * 36)
+        with patch.object(leaderboard, "get_db", return_value=db):
+            out = asyncio.run(leaderboard.vote_rotation.__wrapped__(None, "h", body))
+        db.rotations.update_one.assert_awaited_once_with(
+            {"table_hash": "h"}, {"$inc": {"score": -1, "downvotes": 1}}
+        )
+        self.assertEqual(out["user_vote"], -1)
 
 
 if __name__ == "__main__":
