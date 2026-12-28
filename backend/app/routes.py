@@ -49,7 +49,7 @@ DETAIL_PROJECTION = {
 
 @router.get("/health", response_model=HealthResponse)
 async def health_check(response: Response):
-    response.headers["Cache-Control"] = PUBLIC_CACHE
+    response.headers["Cache-Control"] = NO_STORE
     db = get_db()
     count = await db.people.count_documents({})
     return {"status": "ok", "people_count": count}
@@ -112,8 +112,10 @@ async def random_people(
 @limiter.limit("120/minute")
 async def get_person(
     request: Request,
+    response: Response,
     slug: str = Path(..., max_length=80, pattern=r"^[a-z0-9\-]+$"),
 ):
+    response.headers["Cache-Control"] = PUBLIC_CACHE
     db = get_db()
     person = await db.people.find_one({"slug": slug}, DETAIL_PROJECTION)
     if not person:

@@ -34,6 +34,18 @@ def _fix_image_url(src: str) -> str | None:
     return src
 
 
+def _is_wide(width) -> bool:
+    """True when the HTML width attribute is a number above 50 px.
+
+    A missing or non-numeric width is not wide: the image is skipped, the
+    person and their text are kept.
+    """
+    try:
+        return int(width) > 50
+    except (TypeError, ValueError):
+        return False
+
+
 def _image_url(src: str) -> str | None:
     """The HTTPS image URL, or None unless it is on Wikimedia's upload host."""
     url = _fix_image_url(src)
@@ -169,8 +181,7 @@ def scrape_wikipedia() -> list[dict]:
                             src = img.get("src", "")
                             # Skip tiny icons and logos
                             if "wiki" in src.lower() or "upload" in src.lower():
-                                width = img.get("width")
-                                if width and int(width) > 50:
+                                if _is_wide(img.get("width")):
                                     photo_url = _image_url(src)
                             elif not src.startswith("data:"):
                                 photo_url = _image_url(src)

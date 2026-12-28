@@ -1,6 +1,19 @@
 import unittest
 
-from scraper.wikipedia import _image_url
+from scraper.wikipedia import _image_url, _is_wide
+
+
+class WidthTest(unittest.TestCase):
+    def test_non_numeric_width_not_wide(self):
+        """A bad width attribute skips the image, it does not raise."""
+        self.assertFalse(_is_wide("abc"))
+        self.assertFalse(_is_wide(None))
+        self.assertFalse(_is_wide(""))
+
+    def test_numeric_width_threshold(self):
+        """Widths over 50 px count as wide; 50 and below do not."""
+        self.assertTrue(_is_wide("120"))
+        self.assertFalse(_is_wide("50"))
 
 
 class ImageHostTest(unittest.TestCase):

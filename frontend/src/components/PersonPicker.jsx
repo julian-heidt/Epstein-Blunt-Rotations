@@ -90,8 +90,17 @@ export default function PersonPicker({
         {filtered.map((person) => (
           <div
             key={person.slug}
+            role="button"
+            tabIndex={0}
+            aria-pressed={isSelected(person.slug)}
             className={`picker-card ${isSelected(person.slug) ? "picker-card--selected" : ""}`}
             onClick={() => toggle(person)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle(person);
+              }
+            }}
           >
             <div className="picker-card-photo">
               <PersonPhoto

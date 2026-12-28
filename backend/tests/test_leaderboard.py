@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 from app import leaderboard
 from app.models import RotationCreate, VoteRequest
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from pydantic import TypeAdapter, ValidationError
 from pymongo.errors import DuplicateKeyError
 
@@ -38,7 +38,9 @@ class VoterTokenHeaderTest(unittest.TestCase):
         db.votes.find_one = AsyncMock(return_value={"vote": 1})
         with patch.object(leaderboard, "get_db", return_value=db):
             out = asyncio.run(
-                leaderboard.get_rotation.__wrapped__(None, "h", x_voter_token="tok")
+                leaderboard.get_rotation.__wrapped__(
+                    None, Response(), "h", x_voter_token="tok"
+                )
             )
         db.votes.find_one.assert_awaited_once_with(
             {"table_hash": "h", "voter_token": "tok"}
