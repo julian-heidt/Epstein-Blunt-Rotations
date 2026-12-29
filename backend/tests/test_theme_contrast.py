@@ -293,8 +293,10 @@ def test_disabled_secondary_text_meets_aa(theme, mode):
     assert not failures, "\n".join(
         failures
         + [
-            "Fix: dim a disabled .btn-secondary with a theme text token "
-            "(color: var(--text-dim)), never with opacity."
+            (
+                "Fix: dim a disabled .btn-secondary with a theme text token "
+                "(color: var(--text-dim)), never with opacity."
+            )
         ]
     )
 
