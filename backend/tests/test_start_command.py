@@ -41,12 +41,21 @@ def _run_start(scraper_exit: int) -> subprocess.CompletedProcess:
 
 
 class StartCommandTest(unittest.TestCase):
-    def test_api_starts_when_seed_fails(self):
-        """A failed seed scrape logs a warning and the API still starts."""
-        result = _run_start(scraper_exit=1)
+    def test_api_starts_when_scrape_fails(self):
+        """Exit 3 (Wikipedia scrape failed) logs a warning and starts the API."""
+        result = _run_start(scraper_exit=3)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("uvicorn started", result.stdout)
         self.assertIn("[WARN] Seed scrape failed", result.stderr)
+
+    def test_other_seed_failures_stop_start(self):
+        """Exit 1 or 2 (for example Mongo down) does not start the API."""
+        for code in (1, 2):
+            with self.subTest(exit_code=code):
+                result = _run_start(scraper_exit=code)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertNotIn("uvicorn started", result.stdout)
+                self.assertNotIn("[WARN]", result.stderr)
 
     def test_api_starts_after_good_seed(self):
         """A successful seed starts the API without the warning."""

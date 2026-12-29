@@ -19,6 +19,9 @@ from scraper.wikipedia import scrape_wikipedia
 
 MONGO_URI = _build_mongo_uri()
 FORCE_RESEED = os.environ.get("FORCE_RESEED", "false").lower() == "true"
+# Exit code for a failed Wikipedia scrape only. The backend image starts the API
+# on this code and stops on any other failure. Keep it in sync with backend/Dockerfile.
+SCRAPE_FAILED_EXIT = 3
 
 
 def drop_held_photos(db):
@@ -176,7 +179,7 @@ def seed_database():
     if not wiki_people:
         print("[FATAL] No Wikipedia data. Cannot proceed.", flush=True)
         client.close()
-        sys.exit(1)
+        sys.exit(SCRAPE_FAILED_EXIT)
 
     # Step 2: Scrape jmail
     print("\n--- Step 2: Scraping jmail.world ---")
