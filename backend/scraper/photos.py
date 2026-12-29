@@ -29,6 +29,9 @@ UNUSABLE = {
     "Karyna Shuliak as she appears on her United States Permanent Resident Card.png",
     # Maria Drokova's P18: a group shot, the middle of which is Vladimir Putin.
     "Vladimir Putin with cadets, Nashi and Rumol - 2006-11-04 03.jpg",
+    # Daniel Siad's photo. Its Commons file page no longer exists, so no
+    # credit can be found for it and it is not shown.
+    "Daniel Siad prior to his death on July 2026.png",
 }
 
 

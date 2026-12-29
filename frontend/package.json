@@ -2,7 +2,7 @@
   "name": "evil-blunts",
   "private": true,
   "version": "1.0.0",
-  "license": "CC-BY-SA-4.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -7,10 +7,13 @@ function _getCookie(name) {
   return match ? match[2] : null;
 }
 
-function _setCookie(name, value, maxAgeDays = 365) {
+function _setCookie(name, value, maxAgeSeconds) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${name}=${value}; path=/; max-age=${maxAgeDays * 86400}; SameSite=Strict${secure}`;
+  document.cookie = `${name}=${value}; path=/; max-age=${maxAgeSeconds}; SameSite=Strict${secure}`;
 }
+
+// Same length as a vote (the backend deletes a vote 24 hours after it is cast).
+export const VOTER_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 function _uuid() {
   return crypto.randomUUID
@@ -21,11 +24,17 @@ function _uuid() {
       });
 }
 
+// Read only. A page view never creates the cookie; null means no vote yet.
 export function getVoterToken() {
+  return _getCookie("voter_token");
+}
+
+// Called only when someone votes: makes the token and its 24-hour cookie if missing.
+export function ensureVoterToken() {
   let token = _getCookie("voter_token");
   if (!token) {
     token = _uuid();
-    _setCookie("voter_token", token);
+    _setCookie("voter_token", token, VOTER_COOKIE_MAX_AGE_SECONDS);
   }
   return token;
 }

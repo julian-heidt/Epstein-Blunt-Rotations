@@ -8,6 +8,8 @@ import PersonModal from "./components/PersonModal";
 import ShareButton from "./components/ShareButton";
 import VoteButtons from "./components/VoteButtons";
 import Leaderboard from "./components/Leaderboard";
+import PrivacyPage from "./components/PrivacyPage";
+import { SEAT_PHOTO_URL } from "./legal";
 import {
   fetchPeople,
   fetchRandomPeople,
@@ -46,7 +48,9 @@ export default function App() {
       ? "leaderboard"
       : location.pathname === "/pick"
         ? "pick"
-        : "home";
+        : location.pathname === "/privacy"
+          ? "privacy"
+          : "home";
 
   const [allPeople, setAllPeople] = useState([]);
   const [selectedPeople, setSelectedPeople] = useState([]);
@@ -337,9 +341,29 @@ export default function App() {
                   CC BY-SA 4.0
                 </a>
               </p>
+              <p className="footer-credit">
+                Photos from{" "}
+                <a
+                  href="https://commons.wikimedia.org/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Wikimedia Commons
+                </a>
+                , each credited in its person's popup. Seat photo:{" "}
+                <a href={SEAT_PHOTO_URL} target="_blank" rel="noreferrer">
+                  "Epstein 2013 mugshot"
+                </a>{" "}
+                by State of Florida, public domain.
+              </p>
+              <p className="footer-links">
+                <a href="/privacy">Privacy</a>
+              </p>
             </footer>
           </div>
         )}
+
+        {screen === "privacy" && <PrivacyPage />}
 
         {screen === "pick" && (
           <PersonPicker
@@ -377,7 +401,6 @@ export default function App() {
               <VoteButtons
                 tableHash={tableHash}
                 rotation={rotation}
-                voterToken={voterToken}
                 onVote={voteOnRotation}
                 onError={setError}
               />

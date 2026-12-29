@@ -1,16 +1,12 @@
 import { useState, useEffect } from "react";
+import { ensureVoterToken } from "../api";
 
 /**
  * Upvote / downvote buttons with score display.
  * Shows current vote state and handles the "already voted" case.
+ * The voter cookie is made here, on the vote, and not when the page loads.
  */
-export default function VoteButtons({
-  tableHash,
-  rotation,
-  voterToken,
-  onVote,
-  onError,
-}) {
+export default function VoteButtons({ tableHash, rotation, onVote, onError }) {
   const [voting, setVoting] = useState(false);
   const [userVote, setUserVote] = useState(rotation?.user_vote ?? null);
   const [upvotes, setUpvotes] = useState(rotation?.upvotes ?? 0);
@@ -33,7 +29,7 @@ export default function VoteButtons({
     if (voting || userVote !== null) return;
     setVoting(true);
     try {
-      const result = await onVote(tableHash, direction, voterToken);
+      const result = await onVote(tableHash, direction, ensureVoterToken());
       setUserVote(direction);
       setUpvotes(result.upvotes);
       setDownvotes(result.downvotes);

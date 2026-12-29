@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import PersonPhoto from "./PersonPhoto";
+import { WIKI_LIST_URL } from "../legal";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -70,10 +71,10 @@ export default function PersonModal({ person, onClose }) {
 
   const emailBadge = person.email_count
     ? person.email_count >= 100
-      ? "🔥 100+ emails"
+      ? "appears in 100+ emails"
       : person.email_count >= 20
-        ? `📧 ${person.email_count} emails`
-        : `📧 ${person.email_count} email${person.email_count === 1 ? "" : "s"}`
+        ? `appears in ${person.email_count} emails`
+        : `appears in ${person.email_count} email${person.email_count === 1 ? "" : "s"}`
     : null;
 
   return (
@@ -131,7 +132,15 @@ export default function PersonModal({ person, onClose }) {
 
         <div className="modal-body">
           {person.description && (
-            <p className="modal-description">{person.description}</p>
+            <>
+              <p className="modal-description">{person.description}</p>
+              <p className="modal-text-credit">
+                Text:{" "}
+                <a href={WIKI_LIST_URL} target="_blank" rel="noreferrer">
+                  Wikipedia, CC BY-SA 4.0
+                </a>
+              </p>
+            </>
           )}
           {person.jmail_description &&
             person.jmail_description !== person.description && (
