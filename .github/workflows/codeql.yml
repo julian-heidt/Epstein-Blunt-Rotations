@@ -1,0 +1,45 @@
+# CodeQL static analysis for the backend (Python) and the frontend (JavaScript).
+# Advanced setup: the workflow file is the only config, so the query set is
+# visible in the repo. Both actions are pinned to a commit SHA because this job
+# holds security-events: write.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly, so new query packs also run on code that has not changed.
+    - cron: "17 6 * * 1"
+
+# No permissions for the workflow as a whole. The job grants what it needs.
+permissions: {}
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      security-events: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # javascript-typescript is the CodeQL name for JavaScript and TypeScript.
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          # Neither language is compiled, so no build step is needed.
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: "/language:${{ matrix.language }}"
