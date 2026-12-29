@@ -39,6 +39,17 @@ class ProductionCorsDefaultTest(unittest.TestCase):
         self.assertEqual(match.group(1), "https://evilblunts.org")
 
 
+class NginxDocsPathsTest(unittest.TestCase):
+    def setUp(self):
+        self.conf = (ROOT / "frontend" / "nginx.conf").read_text()
+
+    def test_docs_paths_return_404(self):
+        """/openapi.json, /docs and /redoc get a 404 and not the SPA page."""
+        self.assertIn("location = /openapi.json {", self.conf)
+        self.assertIn("location ~ ^/(docs|redoc)(/|$) {", self.conf)
+        self.assertEqual(self.conf.count("return 404;"), 2)
+
+
 class CodeqlWorkflowTest(unittest.TestCase):
     def setUp(self):
         self.workflow = (ROOT / ".github" / "workflows" / "codeql.yml").read_text()
