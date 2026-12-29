@@ -1,9 +1,10 @@
 import asyncio
 import unittest
 
+from fastapi import APIRouter, FastAPI
+
 from app.main import app
 from app.query_params import StrictQueryRoute
-from fastapi import APIRouter, FastAPI
 
 
 def _call(asgi_app, path: str, query: str = ""):
@@ -72,6 +73,18 @@ class UndeclaredQueryTest(unittest.TestCase):
         status, body = _call(app, "/api/people/random", "n=abc")
         self.assertEqual(status, 422)
         self.assertIn(b'"loc":["query","n"]', body)
+
+    def test_leaderboard_unknown_param_422(self):
+        """?nope=1 on the real leaderboard route is a 422 naming nope."""
+        status, body = _call(app, "/api/leaderboard", "nope=1")
+        self.assertEqual(status, 422)
+        self.assertIn(b'"loc":["query","nope"]', body)
+
+    def test_rotation_unknown_param_422(self):
+        """?x=1 on the real rotation detail route is a 422 naming x."""
+        status, body = _call(app, "/api/rotations/abc123", "x=1")
+        self.assertEqual(status, 422)
+        self.assertIn(b'"loc":["query","x"]', body)
 
 
 if __name__ == "__main__":
