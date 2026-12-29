@@ -11,7 +11,16 @@ import pytest
 
 CSS_PATH = Path(__file__).resolve().parents[2] / "frontend/src/styles/global.css"
 
-TEXT_TOKENS = ["text", "text-dim", "text-muted", "muted", "secondary", "success", "danger", "accent-ink"]
+TEXT_TOKENS = [
+    "text",
+    "text-dim",
+    "text-muted",
+    "muted",
+    "secondary",
+    "success",
+    "danger",
+    "accent-ink",
+]
 # Non-text: the focus ring and button edges need 3:1 against the surface.
 NON_TEXT_TOKENS = ["accent"]
 SURFACE_TOKENS = ["bg", "surface", "card", "table-surface"]
@@ -149,13 +158,13 @@ def test_every_theme_is_declared():
     assert ("contrast", "light") in THEMES
 
 
+FIX_HINT = (
+    "Fix: edit the token in frontend/src/styles/global.css so text reaches "
+    "4.5:1 on that surface (focus ring --accent reaches 3:1)."
+)
+
+
 @pytest.mark.parametrize("theme,mode", sorted(THEMES))
 def test_theme_text_contrast_meets_aa(theme, mode):
     failures = _check_theme(theme, mode)
-    assert not failures, "\n".join(
-        failures
-        + [
-            "Fix: edit the token in frontend/src/styles/global.css so text reaches "
-            "4.5:1 on that surface (focus ring --accent reaches 3:1)."
-        ]
-    )
+    assert not failures, "\n".join(failures + [FIX_HINT])
