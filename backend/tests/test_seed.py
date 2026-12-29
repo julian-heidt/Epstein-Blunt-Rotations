@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from scraper import run
 
@@ -31,6 +31,21 @@ class ReplacePeopleTest(unittest.TestCase):
         tmp.insert_many.assert_called_once_with(docs)
         tmp.rename.assert_called_once_with("people", dropTarget=True)
         db.people.drop.assert_not_called()
+
+
+class SeedExitCodeTest(unittest.TestCase):
+    def test_empty_scrape_exits_code_3(self):
+        """An empty Wikipedia scrape on an empty database exits with code 3."""
+        with (
+            patch.object(run, "MongoClient") as client_cls,
+            patch.object(run, "scrape_wikipedia", return_value=[]),
+        ):
+            people = client_cls.return_value.__getitem__.return_value.__getitem__
+            people.return_value.count_documents.return_value = 0
+            with self.assertRaises(SystemExit) as ctx:
+                run.seed_database()
+        self.assertEqual(ctx.exception.code, 3)
+        self.assertEqual(ctx.exception.code, run.SCRAPE_FAILED_EXIT)
 
 
 if __name__ == "__main__":
