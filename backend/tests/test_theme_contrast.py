@@ -168,3 +168,98 @@ FIX_HINT = (
 def test_theme_text_contrast_meets_aa(theme, mode):
     failures = _check_theme(theme, mode)
     assert not failures, "\n".join(failures + [FIX_HINT])
+
+
+# Tinted states: text sits on a translucent accent or danger tint, so the tint
+# is composited over each surface first. The literal tints are the ones in
+# nav.css for the voted buttons.
+LITERAL_TINTS = {
+    "voted-up": (240, 130, 26, 0.15),
+    "voted-down": (255, 60, 60, 0.15),
+}
+
+
+def _check_tints(theme, mode):
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    text = _resolve(tokens, "text")
+    failures = []
+    for surface in SURFACE_TOKENS:
+        backdrop = _solid_surface(tokens, surface, page)
+        if backdrop is None:
+            continue
+        tints = {"accent-glow": _resolve(tokens, "accent-glow")}
+        for name, (r, g, b, a) in LITERAL_TINTS.items():
+            tints[name] = ((r, g, b), a)
+        for name, tint in tints.items():
+            if tint is None:
+                failures.append(f"{theme}/{mode}: --{name} is missing")
+                continue
+            shown_tint = _composite(tint, backdrop)
+            ratio = _ratio(text[0], shown_tint)
+            if ratio < 4.5:
+                failures.append(
+                    f"{theme}/{mode}: --text on the {name} tint over "
+                    f"--{surface} is {ratio:.2f}:1, needs 4.5:1"
+                )
+    return failures
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_tinted_states_meet_aa(theme, mode):
+    failures = _check_tints(theme, mode)
+    assert not failures, "\n".join(
+        failures
+        + [
+            (
+                "Fix: the tinted states (active pill, picker count, voted buttons) "
+                "use --text, so change the tint or the --text token, not the colour "
+                "of the text on the tint."
+            )
+        ]
+    )
+
+
+PLAIN_DECL = re.compile(r"([a-z-]+)\s*:\s*([^;]+);")
+
+
+def _rule_decls(selector):
+    for sel, body in BLOCK.findall(CSS_PATH.read_text()):
+        if sel.strip() == selector:
+            return dict(PLAIN_DECL.findall(body))
+    raise AssertionError(f"{selector} rule is missing from global.css")
+
+
+def test_footer_joke_not_faded():
+    """The footer joke uses a theme text token with no opacity or filter."""
+    decls = _rule_decls(".footer-joke")
+    assert "opacity" not in decls, "footer-joke must not use opacity"
+    assert "filter" not in decls, "footer-joke must not use filter"
+    assert decls.get("color", "").strip() == "var(--text-dim)"
+
+
+STYLES = Path(__file__).resolve().parents[2] / "frontend/src/styles"
+TINTED_RULES = [
+    (".filter-pill.active", "leaderboard.css"),
+    (".picker-count", "picker.css"),
+    (".vote-up.voted", "nav.css"),
+    (".vote-down.voted", "nav.css"),
+]
+
+
+def _css_rule_decls(selector, filename):
+    text = (STYLES / filename).read_text()
+    for sel, body in BLOCK.findall(text):
+        if sel.strip() == selector:
+            return dict(PLAIN_DECL.findall(body))
+    raise AssertionError(f"{selector} rule is missing from {filename}")
+
+
+def test_tinted_rules_use_text_token():
+    """Tinted states set their text colour to --text, the token tested above."""
+    for selector, filename in TINTED_RULES:
+        decls = _css_rule_decls(selector, filename)
+        assert decls.get("color", "").strip() == "var(--text)", (
+            f"{selector} in {filename} must use color: var(--text) so it keeps "
+            "4.5:1 on its tint"
+        )

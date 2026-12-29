@@ -111,7 +111,7 @@
 .filter-pill.active {
   background: var(--accent-glow);
   border-color: var(--accent-ink);
-  color: var(--accent-ink);
+  color: var(--text);
   box-shadow: 0 0 8px var(--accent-glow);
 }
 

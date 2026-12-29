@@ -26,7 +26,7 @@
 .picker-count {
   font-family: var(--font-heading);
   font-size: 0.9rem;
-  color: var(--accent-ink);
+  color: var(--text);
   font-weight: 800;
   padding: 0.25rem 0.6rem;
   background: var(--accent-glow);

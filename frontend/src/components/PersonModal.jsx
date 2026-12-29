@@ -26,6 +26,13 @@ export default function PersonModal({ person, onClose }) {
       if (items.length === 0) return;
       const first = items[0];
       const last = items[items.length - 1];
+      // Focus outside the dialog (for example after a click on plain text, which
+      // leaves focus on the body) must not let Tab reach the page behind it.
+      if (!dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();

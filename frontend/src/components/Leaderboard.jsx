@@ -70,8 +70,7 @@ export default function Leaderboard({ onViewTable }) {
 
       <div className="leaderboard-filters">
         <div className="filter-group">
-          <label className="filter-label">Sort by</label>
-          <label htmlFor="leaderboard-sort" className="sr-only">
+          <label htmlFor="leaderboard-sort" className="filter-label">
             Sort by
           </label>
           <select
