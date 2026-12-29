@@ -165,7 +165,16 @@
   display: flex;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  overflow: hidden;
+}
+
+/* No overflow clip on the group: the focus ring draws 2px outside each button,
+   and a clip cuts it to one bar. The end buttons carry the rounded corners. */
+.theme-btn:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.theme-btn:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
 .theme-btn {

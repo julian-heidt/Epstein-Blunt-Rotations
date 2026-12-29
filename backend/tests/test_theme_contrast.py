@@ -220,14 +220,27 @@ def test_tinted_states_meet_aa(theme, mode):
     )
 
 
-PLAIN_DECL = re.compile(r"([a-z-]+)\s*:\s*([^;]+);")
+PLAIN_DECL = re.compile(r"([a-z-]+)\s*:\s*([^;]+?)\s*(?:;|$)")
+
+
+def _merged_decls(text, selector, filename):
+    """Every declaration for selector, later rules overriding earlier ones.
+
+    A selector counts when it appears in a comma-separated list, so a grouped
+    rule or a later override cannot hide a declaration.
+    """
+    found = {}
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    for sel, body in BLOCK.findall(text):
+        if selector in [s.strip() for s in sel.split(",")]:
+            found.update(PLAIN_DECL.findall(body))
+    if not found:
+        raise AssertionError(f"{selector} rule is missing from {filename}")
+    return found
 
 
 def _rule_decls(selector):
-    for sel, body in BLOCK.findall(CSS_PATH.read_text()):
-        if sel.strip() == selector:
-            return dict(PLAIN_DECL.findall(body))
-    raise AssertionError(f"{selector} rule is missing from global.css")
+    return _merged_decls(CSS_PATH.read_text(), selector, "global.css")
 
 
 def test_footer_joke_not_faded():
@@ -248,11 +261,7 @@ TINTED_RULES = [
 
 
 def _css_rule_decls(selector, filename):
-    text = (STYLES / filename).read_text()
-    for sel, body in BLOCK.findall(text):
-        if sel.strip() == selector:
-            return dict(PLAIN_DECL.findall(body))
-    raise AssertionError(f"{selector} rule is missing from {filename}")
+    return _merged_decls((STYLES / filename).read_text(), selector, filename)
 
 
 def test_disabled_secondary_has_no_opacity():
@@ -265,6 +274,10 @@ def test_disabled_secondary_has_no_opacity():
     decls = _rule_decls(".btn-secondary:disabled")
     assert "opacity" not in decls, "btn-secondary:disabled must not use opacity"
     assert "filter" not in decls, "btn-secondary:disabled must not use filter"
+    assert decls.get("border-color", "").strip() == "var(--text-dim)", (
+        "btn-secondary:disabled border must use var(--text-dim), the same token "
+        "as its text"
+    )
 
 
 @pytest.mark.parametrize("theme,mode", sorted(THEMES))
@@ -309,3 +322,18 @@ def test_tinted_rules_use_text_token():
             f"{selector} in {filename} must use color: var(--text) so it keeps "
             "4.5:1 on its tint"
         )
+
+
+def test_theme_toggle_does_not_clip_focus_ring():
+    """The theme selector group must not clip the focus ring of its buttons.
+
+    The ring is drawn 2px outside each button, so overflow hidden on the group
+    cuts it to a single bar. Round the end buttons instead.
+    """
+    decls = _css_rule_decls(".theme-toggle", "nav.css")
+    overflow = decls.get("overflow", "").strip()
+    assert overflow not in ("hidden", "clip"), (
+        ".theme-toggle clips its buttons, so the focus ring is cut to one bar. "
+        "Remove overflow from .theme-toggle in frontend/src/styles/nav.css and "
+        "round .theme-btn:first-child and :last-child instead."
+    )
