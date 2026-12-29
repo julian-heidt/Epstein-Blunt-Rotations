@@ -60,6 +60,25 @@ def test_voter_cookie_lasts_24_hours():
         "A 365-day voter cookie is back in frontend/src/api.js. Remove it and use "
         "VOTER_COOKIE_MAX_AGE_SECONDS."
     )
+    ensure = api.split("export function ensureVoterToken()", 1)[1].split("\n}", 1)[0]
+    assert "_setCookie(VOTER_COOKIE, token, VOTER_COOKIE_MAX_AGE_SECONDS)" in ensure, (
+        "ensureVoterToken() must rewrite the cookie with VOTER_COOKIE_MAX_AGE_SECONDS "
+        "on every vote, not only when it is missing. Put the _setCookie call after "
+        "the token line in frontend/src/api.js."
+    )
+
+
+def test_legacy_voter_cookie_cleared_on_load():
+    api = _read("frontend/src/api.js")
+    assert "export function clearLegacyVoterCookie()" in api, (
+        "frontend/src/api.js lost clearLegacyVoterCookie(), which expires the old "
+        "voter_token cookie. Restore it."
+    )
+    app = _read("frontend/src/App.jsx")
+    assert "clearLegacyVoterCookie()" in app, (
+        "App.jsx does not call clearLegacyVoterCookie() on page load. Restore the "
+        "useEffect that calls it, so the old long-lived voter_token cookie is removed."
+    )
 
 
 def test_voter_cookie_set_only_on_vote():
@@ -120,6 +139,14 @@ def test_license_split_code_and_content():
         "Re-download https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt."
     )
     notice = _read("NOTICE")
+    assert "Photos keep the licence" in notice, (
+        "NOTICE must say photos keep their own licences, not CC BY-SA. Restore the "
+        "'Not covered by CC BY-SA' section in NOTICE."
+    )
+    assert "photos and the seat photo" not in license_text, (
+        "LICENSE puts the photos under CC BY-SA again. Photos keep their own "
+        "licences: restore the wording in LICENSE that says so."
+    )
     assert (
         "en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files" in notice
     ), (

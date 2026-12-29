@@ -24,19 +24,28 @@ function _uuid() {
       });
 }
 
+// Renamed from voter_token: older builds set that name on every visit and kept it a year.
+const VOTER_COOKIE = "ebr_voter";
+const LEGACY_VOTER_COOKIE = "voter_token";
+
 // Read only. A page view never creates the cookie; null means no vote yet.
 export function getVoterToken() {
-  return _getCookie("voter_token");
+  return _getCookie(VOTER_COOKIE);
 }
 
-// Called only when someone votes: makes the token and its 24-hour cookie if missing.
+// Called only when someone votes. Makes the token if missing and rewrites the
+// cookie on every vote, so it lasts 24 hours after the latest vote.
 export function ensureVoterToken() {
-  let token = _getCookie("voter_token");
-  if (!token) {
-    token = _uuid();
-    _setCookie("voter_token", token, VOTER_COOKIE_MAX_AGE_SECONDS);
-  }
+  const token = _getCookie(VOTER_COOKIE) || _uuid();
+  _setCookie(VOTER_COOKIE, token, VOTER_COOKIE_MAX_AGE_SECONDS);
   return token;
+}
+
+// Runs on page load. Expires the long-lived voter_token cookie that older builds set.
+export function clearLegacyVoterCookie() {
+  if (_getCookie(LEGACY_VOTER_COOKIE) !== null) {
+    _setCookie(LEGACY_VOTER_COOKIE, "", 0);
+  }
 }
 
 // --- People endpoints ---

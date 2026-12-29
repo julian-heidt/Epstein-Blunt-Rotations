@@ -7,9 +7,14 @@ Code (MIT, see LICENSE)
   npm packages keep their own licenses.
 
 Content (Creative Commons Attribution-ShareAlike 4.0 International, see LICENSE-CONTENT)
-  The names, biographical descriptions, photos and the seat photo
-  (frontend/public/epstein.jpg). The full legal code is in LICENSE-CONTENT,
-  unchanged from https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt
+  The site's own text, and the biographical text taken from Wikipedia (see
+  Third-party material). The full legal code is in LICENSE-CONTENT, unchanged
+  from https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt
+
+Not covered by CC BY-SA
+  Photos keep the licence on their own Commons file page, shown in each
+  person's popup. The seat photo is public domain. The jmail.world data is not
+  relicensed here; no licence for it was found.
 
 Third-party material
   - Biographical text: Wikipedia contributors, "List of people named in the
@@ -19,7 +24,7 @@ Third-party material
     in its person's popup and on its Commons file page.
   - Seat photo (frontend/public/epstein.jpg): "Epstein 2013 mugshot", State of
     Florida, public domain. https://commons.wikimedia.org/wiki/File:Epstein_2013_mugshot.jpg
-  - Email counts and descriptions: jmail.world email corpus data.
+  - Email counts: jmail.world email corpus data. No licence was found for it.
     https://jmail.world/person
   - Fonts: Syne and DM Sans, SIL Open Font License 1.1, texts in
     frontend/public/font-licenses/.

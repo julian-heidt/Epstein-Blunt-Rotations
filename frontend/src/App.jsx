@@ -18,6 +18,7 @@ import {
   voteOnRotation,
   fetchRotation,
   getVoterToken,
+  clearLegacyVoterCookie,
   computeTableHash,
 } from "./api";
 
@@ -67,6 +68,11 @@ export default function App() {
   // Tracks in-app navigations so the deep-link effect doesn't re-fetch when
   // we've already set state before calling navigate()
   const intentionalNavRef = useRef(false);
+
+  // Older builds left a long-lived voter_token cookie on every visitor. Remove it.
+  useEffect(() => {
+    clearLegacyVoterCookie();
+  }, []);
 
   // Rotate tagline
   useEffect(() => {

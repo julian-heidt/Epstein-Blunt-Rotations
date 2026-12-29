@@ -14,10 +14,13 @@ export default function PrivacyPage() {
       <section className="privacy-section">
         <h2>Cookie</h2>
         <p>
-          <code>voter_token</code> is set only when you vote on a table. It
-          holds a random ID, not your name, and it expires 24 hours after it is
-          set. It lets the site stop a second vote from the same browser that
-          day.
+          <code>ebr_voter</code> is set only when you vote on a table, and it is
+          renewed on each vote. It holds a random ID, not your name, and it
+          expires 24 hours after your last vote. It lets the site refuse a
+          second vote on the same table from the same browser during that time.
+          Earlier versions of this site set a cookie named{" "}
+          <code>voter_token</code> on every visit. This page deletes it on your
+          next visit.
         </p>
       </section>
 
@@ -50,9 +53,11 @@ export default function PrivacyPage() {
       <section className="privacy-section">
         <h2>Server logs and traces</h2>
         <p>
-          The web server and the API write a log line for each request. It holds
-          the client IP address, the browser's user agent, the page or API path
-          and the time. These logs are kept for 14 days.
+          The web server writes a log line for each request. It holds the client
+          IP address, the page path and query, the referrer, the browser's user
+          agent and the time. The API writes its own line with the request path,
+          query and status. The address in that line is the web server's, not
+          yours. Our central log store keeps these lines for 14 days.
         </p>
         <p>
           The API also sends timing traces to our monitoring system. Each trace
