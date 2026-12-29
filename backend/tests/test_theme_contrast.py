@@ -23,7 +23,7 @@ TEXT_TOKENS = [
 ]
 # Non-text: the focus ring and button edges need 3:1 against the surface.
 NON_TEXT_TOKENS = ["accent"]
-SURFACE_TOKENS = ["bg", "surface", "card", "table-surface"]
+SURFACE_TOKENS = ["bg", "surface", "card", "table-surface", "header-bg"]
 
 BLOCK = re.compile(r"([^{}]+)\{([^{}]*)\}")
 DECL = re.compile(r"--([a-z0-9-]+)\s*:\s*([^;]+);")
@@ -312,6 +312,32 @@ def test_disabled_secondary_text_meets_aa(theme, mode):
             )
         ]
     )
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_disabled_secondary_edge_3_to_1(theme, mode):
+    """The disabled secondary button edge meets 3:1 on every surface."""
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    edge = _rule_decls(".btn-secondary:disabled").get("border-color", "").strip()
+    ref = re.fullmatch(r"var\(--([a-z0-9-]+)\)", edge)
+    assert ref, ".btn-secondary:disabled border-color must be a theme token"
+    fg = _resolve(tokens, ref.group(1))
+    assert fg is not None, f"{theme}/{mode}: --{ref.group(1)} is missing"
+    failures = []
+    for surface in SURFACE_TOKENS:
+        backdrop = _solid_surface(tokens, surface, page)
+        if backdrop is None:
+            continue
+        rgb, alpha = fg
+        shown = _composite((rgb, alpha), backdrop) if alpha < 1 else rgb
+        ratio = _ratio(shown, backdrop)
+        if ratio < 3.0:
+            failures.append(
+                f"{theme}/{mode}: disabled .btn-secondary border --{ref.group(1)} "
+                f"on --{surface} is {ratio:.2f}:1, needs 3:1"
+            )
+    assert not failures, "\n".join(failures)
 
 
 def test_tinted_rules_use_text_token():
