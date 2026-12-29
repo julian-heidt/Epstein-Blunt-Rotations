@@ -1,10 +1,9 @@
 import asyncio
 import unittest
 
-from fastapi import APIRouter, FastAPI
-
 from app.main import app
 from app.query_params import StrictQueryRoute
+from fastapi import APIRouter, FastAPI
 
 
 def _call(asgi_app, path: str, query: str = ""):
