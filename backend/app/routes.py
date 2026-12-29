@@ -7,10 +7,11 @@ from fastapi import APIRouter, HTTPException, Path, Query, Request, Response
 from app.database import get_db
 from app.limiter import limiter
 from app.models import HealthResponse, PersonDetail, PersonSummary
+from app.query_params import StrictQueryRoute
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=StrictQueryRoute)
 
 # Upper bound on rows returned by GET /api/people. Exceeding it logs a warning.
 PEOPLE_CAP = 1000

@@ -17,10 +17,11 @@ from app.models import (
     RotationSummary,
     VoteRequest,
 )
+from app.query_params import StrictQueryRoute
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=StrictQueryRoute)
 
 ROTATION_PROJECTION = {
     "_id": 0,
