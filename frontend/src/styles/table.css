@@ -104,7 +104,7 @@
 
 .seat:hover .seat-avatar {
   box-shadow: 0 0 20px var(--accent-glow), 0 0 40px var(--accent-glow);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .seat:focus-visible {
@@ -144,7 +144,7 @@
 
 /* Epstein avatar special styles */
 .seat-avatar--epstein {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   box-shadow: 0 0 24px var(--accent-glow);
 }
 
@@ -166,7 +166,7 @@
 }
 
 .seat-name--epstein {
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 800;
   font-size: clamp(0.7rem, 1.8vw, 0.9rem);
   text-transform: uppercase;

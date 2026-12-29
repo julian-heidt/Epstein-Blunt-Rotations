@@ -1,16 +1,58 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import PersonPhoto from "./PersonPhoto";
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Modal overlay showing person details on seat click.
+ * A modal dialog: focus moves in on open, Tab stays inside, and focus goes
+ * back to the seat that opened it on close.
  */
 export default function PersonModal({ person, onClose }) {
-  // Close on Escape key
+  const dialogRef = useRef(null);
+  const closeRef = useRef(null);
+  const titleId = useId();
+
+  // Close on Escape key; keep Tab inside the dialog
   useEffect(() => {
-    const handler = (e) => e.key === "Escape" && onClose();
+    const handler = (e) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)];
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      // Focus outside the dialog (for example after a click on plain text, which
+      // leaves focus on the body) must not let Tab reach the page behind it.
+      if (!dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
+
+  // Move focus in on open, and return it to the opener on close
+  useEffect(() => {
+    const opener = document.activeElement;
+    closeRef.current?.focus();
+    return () => {
+      if (opener && typeof opener.focus === "function") opener.focus();
+    };
+  }, []);
 
   // Prevent body scroll while modal is open
   useEffect(() => {
@@ -36,8 +78,20 @@ export default function PersonModal({ person, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={dialogRef}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          className="modal-close"
+          aria-label="Close"
+          ref={closeRef}
+          onClick={onClose}
+        >
           ✕
         </button>
 
@@ -49,7 +103,9 @@ export default function PersonModal({ person, onClose }) {
             onFail={setFailedUrl}
           />
           <div className="modal-meta">
-            <h2 className="modal-name">{person.name}</h2>
+            <h2 className="modal-name" id={titleId}>
+              {person.name}
+            </h2>
             {emailBadge && <span className="modal-badge">{emailBadge}</span>}
             {person.section_letter && (
               <span className="modal-section">

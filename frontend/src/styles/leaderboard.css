@@ -71,7 +71,7 @@
 
 .filter-select:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .filter-select:focus-visible {
@@ -98,7 +98,7 @@
 }
 
 .filter-pill:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   color: var(--text);
   background: var(--card-hover);
 }
@@ -110,8 +110,8 @@
 
 .filter-pill.active {
   background: var(--accent-glow);
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--text);
   box-shadow: 0 0 8px var(--accent-glow);
 }
 
@@ -144,7 +144,7 @@
 
 .leaderboard-row:hover {
   background: var(--card-hover);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   transform: translateX(2px);
 }
 
@@ -234,7 +234,7 @@
 }
 
 .lb-up {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .lb-down {
@@ -248,7 +248,7 @@
 }
 
 .lb-score.positive {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .lb-score.negative {

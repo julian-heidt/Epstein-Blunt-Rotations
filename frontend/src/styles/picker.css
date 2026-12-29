@@ -26,7 +26,7 @@
 .picker-count {
   font-family: var(--font-heading);
   font-size: 0.9rem;
-  color: var(--accent);
+  color: var(--text);
   font-weight: 800;
   padding: 0.25rem 0.6rem;
   background: var(--accent-glow);
@@ -62,7 +62,7 @@
 }
 
 .picker-search:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .picker-search:focus-visible {
@@ -98,7 +98,7 @@
 }
 
 .picker-card:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   background: var(--card-hover);
   transform: translateY(-1px);
 }
@@ -109,13 +109,13 @@
 }
 
 .picker-card--selected {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   background: var(--accent-glow);
   box-shadow: 0 0 12px var(--accent-glow);
 }
 
 .picker-card--selected:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   box-shadow: 0 0 20px var(--accent-glow);
 }
 
@@ -157,7 +157,7 @@
   top: 4px;
   right: 6px;
   font-size: 0.7rem;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 800;
 }
 
