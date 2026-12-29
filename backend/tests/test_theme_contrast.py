@@ -255,6 +255,50 @@ def _css_rule_decls(selector, filename):
     raise AssertionError(f"{selector} rule is missing from {filename}")
 
 
+def test_disabled_secondary_has_no_opacity():
+    """Disabled secondary button dims by colour, not opacity or filter.
+
+    Opacity fades the text under the surface colour, so a theme's text
+    contrast stops holding while the button is disabled, and a transition
+    out of that state can be read by axe mid-fade (2.25:1 on contrast).
+    """
+    decls = _rule_decls(".btn-secondary:disabled")
+    assert "opacity" not in decls, "btn-secondary:disabled must not use opacity"
+    assert "filter" not in decls, "btn-secondary:disabled must not use filter"
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_disabled_secondary_text_meets_aa(theme, mode):
+    """The disabled secondary button text meets 4.5:1 on every surface."""
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    color = _rule_decls(".btn-secondary:disabled").get("color", "").strip()
+    ref = re.fullmatch(r"var\(--([a-z0-9-]+)\)", color)
+    assert ref, ".btn-secondary:disabled colour must be a theme token"
+    fg = _resolve(tokens, ref.group(1))
+    assert fg is not None, f"{theme}/{mode}: --{ref.group(1)} is missing"
+    failures = []
+    for surface in SURFACE_TOKENS:
+        backdrop = _solid_surface(tokens, surface, page)
+        if backdrop is None:
+            continue
+        rgb, alpha = fg
+        shown = _composite((rgb, alpha), backdrop) if alpha < 1 else rgb
+        ratio = _ratio(shown, backdrop)
+        if ratio < 4.5:
+            failures.append(
+                f"{theme}/{mode}: disabled .btn-secondary --{ref.group(1)} on "
+                f"--{surface} is {ratio:.2f}:1, needs 4.5:1"
+            )
+    assert not failures, "\n".join(
+        failures
+        + [
+            "Fix: dim a disabled .btn-secondary with a theme text token "
+            "(color: var(--text-dim)), never with opacity."
+        ]
+    )
+
+
 def test_tinted_rules_use_text_token():
     """Tinted states set their text colour to --text, the token tested above."""
     for selector, filename in TINTED_RULES:
