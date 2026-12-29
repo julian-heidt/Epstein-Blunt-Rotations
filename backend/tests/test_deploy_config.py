@@ -39,5 +39,25 @@ class ProductionCorsDefaultTest(unittest.TestCase):
         self.assertEqual(match.group(1), "https://evilblunts.org")
 
 
+class CodeqlWorkflowTest(unittest.TestCase):
+    def setUp(self):
+        self.workflow = (ROOT / ".github" / "workflows" / "codeql.yml").read_text()
+
+    def test_codeql_scans_python_and_javascript(self):
+        """The CodeQL matrix covers the backend and the frontend."""
+        self.assertIn("language: [python, javascript-typescript]", self.workflow)
+
+    def test_codeql_actions_pinned_to_sha(self):
+        """Every action in the CodeQL job is pinned to a full commit SHA."""
+        uses = [
+            line.split("uses:", 1)[1].strip()
+            for line in self.workflow.splitlines()
+            if "uses:" in line
+        ]
+        self.assertEqual(len(uses), 3)
+        for ref in uses:
+            self.assertRegex(ref, r"@[0-9a-f]{40} # v\d+")
+
+
 if __name__ == "__main__":
     unittest.main()
