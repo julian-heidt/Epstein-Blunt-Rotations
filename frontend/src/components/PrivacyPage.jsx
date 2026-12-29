@@ -55,14 +55,18 @@ export default function PrivacyPage() {
         <p>
           The web server writes a log line for each request. It holds the client
           IP address, the page path and query, the referrer, the browser's user
-          agent and the time. The API writes its own line with the request path,
-          query and status. The address in that line is the web server's, not
-          yours. Our central log store keeps these lines for 14 days.
+          agent and the time. The API writes its own line for each request with
+          the request path, query and status. The address in that line is the
+          web server's, not yours. When a visitor hits a rate limit (saving
+          tables is limited to 10 a minute), the API also logs that visitor's IP
+          address and the endpoint. Our central log store keeps these lines for
+          14 days.
         </p>
         <p>
           The API also sends timing traces to our monitoring system. Each trace
-          records the request path, the query string and the user agent. Traces
-          are kept for the retention period of that monitoring system.
+          records the request path, the query string, the user agent and the
+          client address, which is the web server's. Traces are kept for the
+          retention period of that monitoring system.
         </p>
       </section>
 
