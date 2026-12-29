@@ -73,6 +73,7 @@ export default function PersonPicker({
         <input
           className="picker-search"
           type="text"
+          aria-label="Search names"
           placeholder="Search names..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
