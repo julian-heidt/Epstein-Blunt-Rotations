@@ -1,6 +1,6 @@
 /**
  * Persistent navigation bar — visible on all screens.
- * Includes theme (Blueprint/Forest) and mode (Dark/Light) toggles.
+ * Includes theme (Blueprint/Forest/High contrast) and mode (Dark/Light) toggles.
  */
 import { useState, useEffect } from "react";
 
@@ -50,7 +50,7 @@ export default function NavBar({ screen, onNavigate }) {
           <button
             className="theme-btn"
             role="radio"
-            aria-label="Blueprint theme"
+            aria-label="B, Blueprint theme"
             aria-checked={theme === "blueprint"}
             onClick={() => setTheme("blueprint")}
           >
@@ -59,11 +59,20 @@ export default function NavBar({ screen, onNavigate }) {
           <button
             className="theme-btn"
             role="radio"
-            aria-label="Forest theme"
+            aria-label="F, Forest theme"
             aria-checked={theme === "forest"}
             onClick={() => setTheme("forest")}
           >
             F
+          </button>
+          <button
+            className="theme-btn"
+            role="radio"
+            aria-label="H, High contrast theme"
+            aria-checked={theme === "contrast"}
+            onClick={() => setTheme("contrast")}
+          >
+            H
           </button>
         </div>
 

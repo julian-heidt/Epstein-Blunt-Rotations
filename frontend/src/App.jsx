@@ -251,8 +251,15 @@ export default function App() {
       <NavBar screen={screen} onNavigate={handleNavigate} />
 
       {error && (
-        <div className="toast-error" onClick={() => setError(null)}>
-          {error} <span className="toast-close">✕</span>
+        <div className="toast-error" role="alert">
+          {error}{" "}
+          <button
+            className="toast-close"
+            aria-label="Dismiss message"
+            onClick={() => setError(null)}
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -261,8 +268,14 @@ export default function App() {
           <Header tagline={tagline} />
           <div className="controls">
             <div className="seat-selector">
-              <label>How many at the table?</label>
-              <div className="seat-buttons">
+              <span className="seat-selector-label" id="seat-count-label">
+                How many at the table?
+              </span>
+              <div
+                className="seat-buttons"
+                role="group"
+                aria-labelledby="seat-count-label"
+              >
                 {[3, 4, 5, 6, 7].map((n) => (
                   <button
                     key={n}

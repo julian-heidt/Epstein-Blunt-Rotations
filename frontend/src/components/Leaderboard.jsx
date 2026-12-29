@@ -71,7 +71,11 @@ export default function Leaderboard({ onViewTable }) {
       <div className="leaderboard-filters">
         <div className="filter-group">
           <label className="filter-label">Sort by</label>
+          <label htmlFor="leaderboard-sort" className="sr-only">
+            Sort by
+          </label>
           <select
+            id="leaderboard-sort"
             className="filter-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}

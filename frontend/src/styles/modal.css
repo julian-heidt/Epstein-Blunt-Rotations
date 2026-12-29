@@ -66,7 +66,7 @@
 .modal-close:hover {
   color: var(--text);
   background: var(--card-hover);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .modal-close:focus-visible {
@@ -132,7 +132,7 @@
   background: var(--accent-glow);
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
-  color: var(--accent);
+  color: var(--text);
   width: fit-content;
   font-family: var(--font-heading);
   text-transform: uppercase;
@@ -188,7 +188,7 @@
   font-family: var(--font-heading);
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-ink);
   text-decoration: none;
   padding: 0.4rem 0.8rem;
   border: 1px solid var(--accent);
