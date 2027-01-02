@@ -24,7 +24,9 @@ export default function NavBar({ screen, onNavigate }) {
 
   // WAI-ARIA radio group: one Tab stop (the checked radio), arrows move and select, wrapping.
   function onThemeKeyDown(e) {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
+      e.key
+    ];
     // Alt, Ctrl or Meta plus an arrow is a browser shortcut (Back, word jump): leave it alone.
     if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();

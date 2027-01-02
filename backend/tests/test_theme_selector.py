@@ -8,9 +8,7 @@ in a browser on a local stack, not here.
 import re
 from pathlib import Path
 
-NAVBAR_PATH = (
-    Path(__file__).resolve().parents[2] / "frontend/src/components/NavBar.jsx"
-)
+NAVBAR_PATH = Path(__file__).resolve().parents[2] / "frontend/src/components/NavBar.jsx"
 
 RADIO_THEMES = ["blueprint", "forest", "contrast"]
 
