@@ -40,6 +40,25 @@ def test_radiogroup_handles_keydown():
     )
 
 
+def test_modifier_keys_pass_through():
+    """Alt, Ctrl or Meta with an arrow is left to the browser (Back etc.)."""
+    source = _navbar_source()
+    assert "e.altKey || e.ctrlKey || e.metaKey" in source, (
+        "onThemeKeyDown must return early when altKey, ctrlKey or metaKey is set"
+    )
+
+
+def test_unknown_stored_theme_falls_back():
+    """A stored theme that is not in THEMES falls back to blueprint."""
+    source = _navbar_source()
+    assert "THEMES.includes(stored)" in source, (
+        "validate the stored theme against THEMES and fall back to blueprint"
+    )
+    assert '? stored : "blueprint"' in source, (
+        "an unknown stored value must fall back to blueprint, not leave the group without a tab stop"
+    )
+
+
 def test_arrow_keys_move_and_wrap():
     """Left/Up and Right/Down step through themes with modulo wrap."""
     source = _navbar_source()

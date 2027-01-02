@@ -7,9 +7,10 @@ import { useState, useEffect } from "react";
 const THEMES = ["blueprint", "forest", "contrast"];
 
 export default function NavBar({ screen, onNavigate }) {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("ebr-theme") || "blueprint",
-  );
+  const [theme, setTheme] = useState(() => {
+    const stored = localStorage.getItem("ebr-theme");
+    return THEMES.includes(stored) ? stored : "blueprint";
+  });
   const [mode, setMode] = useState(
     () => localStorage.getItem("ebr-mode") || "dark",
   );
@@ -24,7 +25,8 @@ export default function NavBar({ screen, onNavigate }) {
   // WAI-ARIA radio group: one Tab stop (the checked radio), arrows move and select, wrapping.
   function onThemeKeyDown(e) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
+    // Alt, Ctrl or Meta plus an arrow is a browser shortcut (Back, word jump): leave it alone.
+    if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const radios = e.currentTarget.querySelectorAll('[role="radio"]');
     const current = THEMES.indexOf(theme);
