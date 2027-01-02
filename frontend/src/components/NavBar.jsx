@@ -4,6 +4,8 @@
  */
 import { useState, useEffect } from "react";
 
+const THEMES = ["blueprint", "forest", "contrast"];
+
 export default function NavBar({ screen, onNavigate }) {
   const [theme, setTheme] = useState(
     () => localStorage.getItem("ebr-theme") || "blueprint",
@@ -18,6 +20,18 @@ export default function NavBar({ screen, onNavigate }) {
     localStorage.setItem("ebr-theme", theme);
     localStorage.setItem("ebr-mode", mode);
   }, [theme, mode]);
+
+  // WAI-ARIA radio group: one Tab stop (the checked radio), arrows move and select, wrapping.
+  function onThemeKeyDown(e) {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const radios = e.currentTarget.querySelectorAll('[role="radio"]');
+    const current = THEMES.indexOf(theme);
+    const next = (current + step + THEMES.length) % THEMES.length;
+    setTheme(THEMES[next]);
+    radios[next].focus();
+  }
 
   return (
     <nav className="navbar">
@@ -46,12 +60,14 @@ export default function NavBar({ screen, onNavigate }) {
           className="theme-toggle"
           role="radiogroup"
           aria-label="Color theme"
+          onKeyDown={onThemeKeyDown}
         >
           <button
             className="theme-btn"
             role="radio"
             aria-label="B, Blueprint theme"
             aria-checked={theme === "blueprint"}
+            tabIndex={theme === "blueprint" ? 0 : -1}
             onClick={() => setTheme("blueprint")}
           >
             B
@@ -61,6 +77,7 @@ export default function NavBar({ screen, onNavigate }) {
             role="radio"
             aria-label="F, Forest theme"
             aria-checked={theme === "forest"}
+            tabIndex={theme === "forest" ? 0 : -1}
             onClick={() => setTheme("forest")}
           >
             F
@@ -70,6 +87,7 @@ export default function NavBar({ screen, onNavigate }) {
             role="radio"
             aria-label="H, High contrast theme"
             aria-checked={theme === "contrast"}
+            tabIndex={theme === "contrast" ? 0 : -1}
             onClick={() => setTheme("contrast")}
           >
             H
