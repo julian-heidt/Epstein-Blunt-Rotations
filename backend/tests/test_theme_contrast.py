@@ -408,7 +408,9 @@ def test_footer_popup_credit_text_aa(theme, mode):
     assert not failures, "\n".join(
         failures
         + [
-            "Fix: pick a text token (--text-dim or --text-muted) that reaches "
-            "4.5:1 on every surface in frontend/src/styles/global.css."
+            (
+                "Fix: pick a text token (--text-dim or --text-muted) that reaches "
+                "4.5:1 on every surface in frontend/src/styles/global.css."
+            )
         ]
     )
