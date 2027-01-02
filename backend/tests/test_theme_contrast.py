@@ -23,7 +23,7 @@ TEXT_TOKENS = [
 ]
 # Non-text: the focus ring and button edges need 3:1 against the surface.
 NON_TEXT_TOKENS = ["accent"]
-SURFACE_TOKENS = ["bg", "surface", "card", "table-surface"]
+SURFACE_TOKENS = ["bg", "surface", "card", "table-surface", "header-bg"]
 
 BLOCK = re.compile(r"([^{}]+)\{([^{}]*)\}")
 DECL = re.compile(r"--([a-z0-9-]+)\s*:\s*([^;]+);")
@@ -220,14 +220,27 @@ def test_tinted_states_meet_aa(theme, mode):
     )
 
 
-PLAIN_DECL = re.compile(r"([a-z-]+)\s*:\s*([^;]+);")
+PLAIN_DECL = re.compile(r"([a-z-]+)\s*:\s*([^;]+?)\s*(?:;|$)")
+
+
+def _merged_decls(text, selector, filename):
+    """Every declaration for selector, later rules overriding earlier ones.
+
+    A selector counts when it appears in a comma-separated list, so a grouped
+    rule or a later override cannot hide a declaration.
+    """
+    found = {}
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    for sel, body in BLOCK.findall(text):
+        if selector in [s.strip() for s in sel.split(",")]:
+            found.update(PLAIN_DECL.findall(body))
+    if not found:
+        raise AssertionError(f"{selector} rule is missing from {filename}")
+    return found
 
 
 def _rule_decls(selector):
-    for sel, body in BLOCK.findall(CSS_PATH.read_text()):
-        if sel.strip() == selector:
-            return dict(PLAIN_DECL.findall(body))
-    raise AssertionError(f"{selector} rule is missing from global.css")
+    return _merged_decls(CSS_PATH.read_text(), selector, "global.css")
 
 
 def test_footer_joke_not_faded():
@@ -248,11 +261,83 @@ TINTED_RULES = [
 
 
 def _css_rule_decls(selector, filename):
-    text = (STYLES / filename).read_text()
-    for sel, body in BLOCK.findall(text):
-        if sel.strip() == selector:
-            return dict(PLAIN_DECL.findall(body))
-    raise AssertionError(f"{selector} rule is missing from {filename}")
+    return _merged_decls((STYLES / filename).read_text(), selector, filename)
+
+
+def test_disabled_secondary_has_no_opacity():
+    """Disabled secondary button dims by colour, not opacity or filter.
+
+    Opacity fades the text under the surface colour, so a theme's text
+    contrast stops holding while the button is disabled, and a transition
+    out of that state can be read by axe mid-fade (2.25:1 on contrast).
+    """
+    decls = _rule_decls(".btn-secondary:disabled")
+    assert "opacity" not in decls, "btn-secondary:disabled must not use opacity"
+    assert "filter" not in decls, "btn-secondary:disabled must not use filter"
+    assert decls.get("border-color", "").strip() == "var(--text-dim)", (
+        "btn-secondary:disabled border must use var(--text-dim), the same token "
+        "as its text"
+    )
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_disabled_secondary_text_meets_aa(theme, mode):
+    """The disabled secondary button text meets 4.5:1 on every surface."""
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    color = _rule_decls(".btn-secondary:disabled").get("color", "").strip()
+    ref = re.fullmatch(r"var\(--([a-z0-9-]+)\)", color)
+    assert ref, ".btn-secondary:disabled colour must be a theme token"
+    fg = _resolve(tokens, ref.group(1))
+    assert fg is not None, f"{theme}/{mode}: --{ref.group(1)} is missing"
+    failures = []
+    for surface in SURFACE_TOKENS:
+        backdrop = _solid_surface(tokens, surface, page)
+        if backdrop is None:
+            continue
+        rgb, alpha = fg
+        shown = _composite((rgb, alpha), backdrop) if alpha < 1 else rgb
+        ratio = _ratio(shown, backdrop)
+        if ratio < 4.5:
+            failures.append(
+                f"{theme}/{mode}: disabled .btn-secondary --{ref.group(1)} on "
+                f"--{surface} is {ratio:.2f}:1, needs 4.5:1"
+            )
+    assert not failures, "\n".join(
+        failures
+        + [
+            (
+                "Fix: dim a disabled .btn-secondary with a theme text token "
+                "(color: var(--text-dim)), never with opacity."
+            )
+        ]
+    )
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_disabled_secondary_edge_3_to_1(theme, mode):
+    """The disabled secondary button edge meets 3:1 on every surface."""
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    edge = _rule_decls(".btn-secondary:disabled").get("border-color", "").strip()
+    ref = re.fullmatch(r"var\(--([a-z0-9-]+)\)", edge)
+    assert ref, ".btn-secondary:disabled border-color must be a theme token"
+    fg = _resolve(tokens, ref.group(1))
+    assert fg is not None, f"{theme}/{mode}: --{ref.group(1)} is missing"
+    failures = []
+    for surface in SURFACE_TOKENS:
+        backdrop = _solid_surface(tokens, surface, page)
+        if backdrop is None:
+            continue
+        rgb, alpha = fg
+        shown = _composite((rgb, alpha), backdrop) if alpha < 1 else rgb
+        ratio = _ratio(shown, backdrop)
+        if ratio < 3.0:
+            failures.append(
+                f"{theme}/{mode}: disabled .btn-secondary border --{ref.group(1)} "
+                f"on --{surface} is {ratio:.2f}:1, needs 3:1"
+            )
+    assert not failures, "\n".join(failures)
 
 
 def test_tinted_rules_use_text_token():
@@ -263,3 +348,67 @@ def test_tinted_rules_use_text_token():
             f"{selector} in {filename} must use color: var(--text) so it keeps "
             "4.5:1 on its tint"
         )
+
+
+def test_theme_toggle_does_not_clip_focus_ring():
+    """The theme selector group must not clip the focus ring of its buttons.
+
+    The ring is drawn 2px outside each button, so overflow hidden on the group
+    cuts it to a single bar. Round the end buttons instead.
+    """
+    decls = _css_rule_decls(".theme-toggle", "nav.css")
+    overflow = decls.get("overflow", "").strip()
+    assert overflow not in ("hidden", "clip"), (
+        ".theme-toggle clips its buttons, so the focus ring is cut to one bar. "
+        "Remove overflow from .theme-toggle in frontend/src/styles/nav.css and "
+        "round .theme-btn:first-child and :last-child instead."
+    )
+
+
+# The footer credit and the popup photo and text credits are plain text, so
+# they take their colour from a theme token and must meet 4.5:1 in every theme.
+CREDIT_RULES = [
+    (".footer", "global.css"),
+    (".footer a", "global.css"),
+    (".modal-text-credit", "global.css"),
+    (".modal-text-credit a", "global.css"),
+]
+
+
+def _credit_color_ref(selector, filename):
+    """The theme token a credit rule's colour names, e.g. text-dim."""
+    color = _css_rule_decls(selector, filename).get("color", "").strip()
+    ref = re.fullmatch(r"var\(--([a-z0-9-]+)\)", color)
+    assert ref, f"{selector} colour must be a theme token, not {color!r}"
+    return ref.group(1)
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_footer_popup_credit_text_aa(theme, mode):
+    """Footer and popup credit text meets 4.5:1 on every surface."""
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    failures = []
+    for selector, filename in CREDIT_RULES:
+        name = _credit_color_ref(selector, filename)
+        fg = _resolve(tokens, name)
+        assert fg is not None, f"{theme}/{mode}: --{name} is missing"
+        rgb, alpha = fg
+        for surface in SURFACE_TOKENS:
+            backdrop = _solid_surface(tokens, surface, page)
+            if backdrop is None:
+                continue
+            shown = _composite((rgb, alpha), backdrop) if alpha < 1 else rgb
+            ratio = _ratio(shown, backdrop)
+            if ratio < 4.5:
+                failures.append(
+                    f"{theme}/{mode}: {selector} --{name} on --{surface} is "
+                    f"{ratio:.2f}:1, needs 4.5:1"
+                )
+    assert not failures, "\n".join(
+        failures
+        + [
+            "Fix: pick a text token (--text-dim or --text-muted) that reaches "
+            "4.5:1 on every surface in frontend/src/styles/global.css."
+        ]
+    )

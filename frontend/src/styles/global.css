@@ -469,7 +469,8 @@ body::before {
 }
 
 .btn-secondary:disabled {
-  opacity: 0.3;
+  color: var(--text-dim);
+  border-color: var(--text-dim);
   cursor: not-allowed;
 }
 
