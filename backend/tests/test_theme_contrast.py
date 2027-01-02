@@ -363,3 +363,54 @@ def test_theme_toggle_does_not_clip_focus_ring():
         "Remove overflow from .theme-toggle in frontend/src/styles/nav.css and "
         "round .theme-btn:first-child and :last-child instead."
     )
+
+
+# The footer credit and the popup photo and text credits are plain text, so
+# they take their colour from a theme token and must meet 4.5:1 in every theme.
+CREDIT_RULES = [
+    (".footer", "global.css"),
+    (".footer a", "global.css"),
+    (".modal-text-credit", "global.css"),
+    (".modal-text-credit a", "global.css"),
+]
+
+
+def _credit_color_ref(selector, filename):
+    """The theme token a credit rule's colour names, e.g. text-dim."""
+    color = _css_rule_decls(selector, filename).get("color", "").strip()
+    ref = re.fullmatch(r"var\(--([a-z0-9-]+)\)", color)
+    assert ref, f"{selector} colour must be a theme token, not {color!r}"
+    return ref.group(1)
+
+
+@pytest.mark.parametrize("theme,mode", sorted(THEMES))
+def test_footer_popup_credit_text_aa(theme, mode):
+    """Footer and popup credit text meets 4.5:1 on every surface."""
+    tokens = THEMES[(theme, mode)]
+    page = _solid_surface(tokens, "bg", (0, 0, 0))
+    failures = []
+    for selector, filename in CREDIT_RULES:
+        name = _credit_color_ref(selector, filename)
+        fg = _resolve(tokens, name)
+        assert fg is not None, f"{theme}/{mode}: --{name} is missing"
+        rgb, alpha = fg
+        for surface in SURFACE_TOKENS:
+            backdrop = _solid_surface(tokens, surface, page)
+            if backdrop is None:
+                continue
+            shown = _composite((rgb, alpha), backdrop) if alpha < 1 else rgb
+            ratio = _ratio(shown, backdrop)
+            if ratio < 4.5:
+                failures.append(
+                    f"{theme}/{mode}: {selector} --{name} on --{surface} is "
+                    f"{ratio:.2f}:1, needs 4.5:1"
+                )
+    assert not failures, "\n".join(
+        failures
+        + [
+            (
+                "Fix: pick a text token (--text-dim or --text-muted) that reaches "
+                "4.5:1 on every surface in frontend/src/styles/global.css."
+            )
+        ]
+    )

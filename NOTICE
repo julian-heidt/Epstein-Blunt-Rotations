@@ -1,0 +1,30 @@
+Evil Blunts: which license covers what
+
+Code (MIT, see LICENSE)
+  Everything in the repository that is software or configuration: backend/,
+  frontend/src/, frontend/vite.config.js, frontend/package.json, docker files,
+  scripts, tests and docs. The fonts in frontend/public/font-licenses/ and the
+  npm packages keep their own licenses.
+
+Content (Creative Commons Attribution-ShareAlike 4.0 International, see LICENSE-CONTENT)
+  The site's own text, and the biographical text taken from Wikipedia (see
+  Third-party material). The full legal code is in LICENSE-CONTENT, unchanged
+  from https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt
+
+Not covered by CC BY-SA
+  Photos keep the licence on their own Commons file page, shown in each
+  person's popup. The seat photo is public domain. The jmail.world data is not
+  relicensed here; no licence for it was found.
+
+Third-party material
+  - Biographical text: Wikipedia contributors, "List of people named in the
+    Epstein files," Wikipedia, The Free Encyclopedia. Licensed under CC BY-SA 4.0.
+    https://en.wikipedia.org/wiki/List_of_people_named_in_the_Epstein_files
+  - Photos: Wikimedia Commons. Each photo has its own author and license, shown
+    in its person's popup and on its Commons file page.
+  - Seat photo (frontend/public/epstein.jpg): "Epstein 2013 mugshot", State of
+    Florida, public domain. https://commons.wikimedia.org/wiki/File:Epstein_2013_mugshot.jpg
+  - Email counts: jmail.world email corpus data. No licence was found for it.
+    https://jmail.world/person
+  - Fonts: Syne and DM Sans, SIL Open Font License 1.1, texts in
+    frontend/public/font-licenses/.

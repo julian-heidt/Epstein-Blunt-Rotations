@@ -57,7 +57,7 @@ For developers and contributors:
 
 [![CC BY-SA 4.0](https://licensebuttons.net/l/by-sa/4.0/88x31.png)](https://creativecommons.org/licenses/by-sa/4.0/)
 
-This project is licensed under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/).
+The code is licensed under the [MIT License](LICENSE). The site's own text and the biographical text from Wikipedia are licensed under the [Creative Commons Attribution-ShareAlike 4.0 International License](LICENSE-CONTENT). Photos keep their own licences. [NOTICE](NOTICE) says which paths are which and lists the sources.
 
 The fonts Syne and DM Sans are self-hosted under the SIL Open Font License 1.1. Their license texts are in `frontend/public/font-licenses/`.
 

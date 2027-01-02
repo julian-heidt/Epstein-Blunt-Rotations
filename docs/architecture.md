@@ -95,4 +95,4 @@ The round table always seats Jeffrey Epstein at the 12 o'clock position, with gu
 
 ## License
 
-This project is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Wikipedia-sourced content (biographical text and images) is used under the same license and requires attribution to Wikipedia contributors. See the root [LICENSE](../LICENSE) file for details.
+The code is licensed under the [MIT License](../LICENSE). The site's own text is licensed under [CC BY-SA 4.0](../LICENSE-CONTENT). Wikipedia-sourced biographical text is used under the same license and requires attribution to Wikipedia contributors. Photos keep their own licences. See the root [NOTICE](../NOTICE) file for which paths are which.
